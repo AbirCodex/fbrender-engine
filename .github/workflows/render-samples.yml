@@ -1,0 +1,30 @@
+# Builds the renderer image on GitHub's machines and renders the two sample explainer reels,
+# so new templates can be looked at without touching the VPS. Download them from the run's artifacts.
+name: Render sample reels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline template check
+        run: node hf/test/explainer_test.js /tmp/xt
+      - name: Build renderer image
+        run: docker build -t fbrender:test .
+      - name: Render samples
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/out" fbrender:test node hf/test/render_samples.js /out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-reels
+          path: out/*.mp4
+          retention-days: 7

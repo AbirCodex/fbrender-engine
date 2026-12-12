@@ -1,0 +1,4 @@
+node_modules
+out
+.env
+.render_secret

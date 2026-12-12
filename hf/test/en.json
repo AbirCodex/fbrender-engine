@@ -1,0 +1,8 @@
+{"page":"EN","look":"clean","seed":0,"handle":"Abir AdCode Lab","scenes":[
+{"type":"hook","sec":2.6,"text":"Your Meta ads aren't [broken]."},
+{"type":"stat","sec":3,"value":42,"suffix":"%","label":"of budget sits in ad sets that never sell"},
+{"type":"steps","sec":4.5,"title":"Fix it in 10 minutes","items":["Sort by cost per purchase","Pause anything at 2x target","Move budget to your best creative"]},
+{"type":"type","sec":4,"title":"Ask AI this","prompt":"Act as a Meta media buyer. Here is my ad set export. Flag every ad set above $40 CPA and tell me where to move the money."},
+{"type":"versus","sec":3.5,"title":"Before vs after","them":{"label":"Before","items":["$62 CPA","3 ad sets wasting"]},"us":{"label":"After","items":["$38 CPA","Budget on winners"]}},
+{"type":"end","sec":2.5,"cue":"Save this for your next [audit]."}
+],"captions":[]}

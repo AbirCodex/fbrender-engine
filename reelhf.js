@@ -40,7 +40,7 @@ function sfxPlan(scenes, seed) {
 // spec: { page, look, seed, handle, scenes, voiceover: [line per scene] }
 async function renderReelHF({ spec, voiceWav, work, out }) {
   fs.mkdirSync(work, { recursive: true });
-  let scenes = spec.scenes, captions = [], cleanWav = null, timing = null;
+  let scenes = spec.scenes, captions = spec.captions || [], cleanWav = null, timing = null;
   if (voiceWav) {
     cleanWav = path.join(work, "vo.wav");
     cleanVoice(voiceWav, cleanWav);

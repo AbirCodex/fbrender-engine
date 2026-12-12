@@ -1,0 +1,602 @@
+// v10 reel builder, "element first" (owner, Dec 13 2026): every beat shows one big visual thing that explains it
+// on mute: a brand logo, a 3D-style icon, a diagram, a counter, an app screen. Text is only the spoken subtitle
+// (active word highlighted) and short point labels next to the thing they name.
+// Research behind it: fb-engine/reel-research-v10.md (Mayer: picture + speech at the same moment; one dominant
+// element per moment; visual change every 2-4 s; captions 20-70% from the top, >= 48 px).
+// No two reels look alike: a style director picks palette, background, fonts, tile look, caption look, entrances
+// and transitions from the seed and rejects any combination too close to the recent reels (spec.avoid).
+const fs = require("fs");
+const path = require("path");
+const A = require("./assets");
+
+const W = 1080, H = 1920, CX = 540;
+const STAGE = { top: 300, bot: 1120, cy: 700 };
+const CAP = { top: 1230, h: 130 };
+const SIDE = 96;
+const NM = path.join(__dirname, "..", "node_modules");
+
+// ---------------------------------------------------------------- style library
+const PALETTES = [
+  { name: "lavender", light: 1, bg: "#EEE8FF", bg2: "#FFFFFF", fg: "#17122B", dim: "#6B6384", a: "#7C4DFF", b: "#FF5CA8", card: "#FFFFFF", edge: "rgba(124,77,255,.20)", good: "#14B87A", bad: "#F0445B", onA: "#FFFFFF" },
+  { name: "midnight", light: 0, bg: "#060A18", bg2: "#13204A", fg: "#F2F6FF", dim: "#8FA1C9", a: "#3DE0FF", b: "#8B7CFF", card: "#101935", edge: "rgba(61,224,255,.35)", good: "#3DFFA8", bad: "#FF5A72", onA: "#04121A" },
+  { name: "paper", light: 1, bg: "#F4EEE3", bg2: "#FFFDF8", fg: "#1B1A17", dim: "#6E6A60", a: "#FF5A1F", b: "#1F6BFF", card: "#FFFFFF", edge: "rgba(27,26,23,.10)", good: "#14995F", bad: "#E0352B", onA: "#FFFFFF" },
+  { name: "graphite", light: 0, bg: "#0D0E10", bg2: "#1E2126", fg: "#F4F4F1", dim: "#9A9C9F", a: "#C6F432", b: "#5B8CFF", card: "#1A1D22", edge: "rgba(198,244,50,.35)", good: "#C6F432", bad: "#FF5A5A", onA: "#0D0E10" },
+  { name: "sky", light: 1, bg: "#E4F0FF", bg2: "#FFFFFF", fg: "#0B1E3A", dim: "#5A6E8C", a: "#1677FF", b: "#00BFA6", card: "#FFFFFF", edge: "rgba(22,119,255,.18)", good: "#00A67E", bad: "#F0445B", onA: "#FFFFFF" },
+  { name: "sunset", light: 0, bg: "#170914", bg2: "#3E1534", fg: "#FFF3F7", dim: "#C9A2B4", a: "#FF8A3D", b: "#FF4F8B", card: "#2A1026", edge: "rgba(255,138,61,.35)", good: "#4BE3A6", bad: "#FF4F6B", onA: "#1A0B14" },
+  { name: "mint", light: 1, bg: "#E5F7EF", bg2: "#FFFFFF", fg: "#0D2A20", dim: "#5C7A6E", a: "#0FB57F", b: "#6C5CE7", card: "#FFFFFF", edge: "rgba(15,181,127,.20)", good: "#0FB57F", bad: "#E5484D", onA: "#FFFFFF" },
+  { name: "crimson", light: 0, bg: "#0C090A", bg2: "#2A111B", fg: "#FFFFFF", dim: "#A6959C", a: "#FF3B5C", b: "#FFC24B", card: "#1E1216", edge: "rgba(255,59,92,.35)", good: "#3BE38B", bad: "#FF3B5C", onA: "#FFFFFF" },
+];
+const FONTS = {
+  EN: [
+    { name: "inter", fam: "Inter", files: [["inter/files/inter-latin-800-normal.woff2", 800], ["inter/files/inter-latin-600-normal.woff2", 600]], w: 800, em: 0.6, lh: 1.08, track: "-0.02em" },
+    { name: "sora", fam: "Sora", files: [["sora/files/sora-latin-800-normal.woff2", 800], ["sora/files/sora-latin-600-normal.woff2", 600]], w: 800, em: 0.64, lh: 1.08, track: "-0.03em" },
+    { name: "poppins", fam: "Poppins", files: [["poppins/files/poppins-latin-800-normal.woff2", 800], ["poppins/files/poppins-latin-600-normal.woff2", 600]], w: 800, em: 0.64, lh: 1.1, track: "-0.01em" },
+    { name: "bricolage", fam: "Bricolage Grotesque", files: [["bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2", 800], ["bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2", 600]], w: 800, em: 0.6, lh: 1.06, track: "-0.02em" },
+  ],
+  BN: [ // Bangla matras and conjuncts need more line height; these faces carry Bengali digits too
+    { name: "anek", fam: "Anek Bangla", files: [["anek-bangla/files/anek-bangla-bengali-800-normal.woff2", 800], ["anek-bangla/files/anek-bangla-bengali-600-normal.woff2", 600], ["anek-bangla/files/anek-bangla-latin-800-normal.woff2", 800]], w: 800, em: 0.66, lh: 1.3, track: "0" },
+    { name: "hind", fam: "Hind Siliguri", files: [["hind-siliguri/files/hind-siliguri-bengali-700-normal.woff2", 700], ["hind-siliguri/files/hind-siliguri-bengali-600-normal.woff2", 600], ["hind-siliguri/files/hind-siliguri-latin-700-normal.woff2", 700]], w: 700, em: 0.66, lh: 1.32, track: "0" },
+    { name: "baloo", fam: "Baloo Da 2", files: [["baloo-da-2/files/baloo-da-2-bengali-800-normal.woff2", 800], ["baloo-da-2/files/baloo-da-2-bengali-600-normal.woff2", 600], ["baloo-da-2/files/baloo-da-2-latin-800-normal.woff2", 800]], w: 800, em: 0.68, lh: 1.3, track: "0" },
+  ],
+};
+const BGS = ["grid", "dots", "glow", "rays", "mesh"];
+const TILES = ["card", "glass", "outline"];
+const CAPS = ["pill", "color", "underline"];
+const ENTRY = ["pop", "rise", "flip"];
+const TRANS = [["zoom", "whip", "rise"], ["push", "iris", "zoom"], ["whip", "flip", "push"], ["rise", "zoom", "iris"]];
+const DIMS = { pal: PALETTES.length, font: 3, bg: BGS.length, tile: TILES.length, cap: CAPS.length, entry: ENTRY.length, trans: TRANS.length };
+
+// A candidate style is rejected if it shares more than 2 of the 7 dimensions with any recent reel, and the palette,
+// font and background (what a scroller notices first) never repeat the last reels'.
+function pickStyle(seed, avoid = [], force = {}) {
+  const rnd = (s) => { s = (s ^ 0x9e3779b9) >>> 0; s = Math.imul(s ^ (s >>> 16), 0x85ebca6b) >>> 0; s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35) >>> 0; return (s ^ (s >>> 16)) >>> 0; };
+  const keys = Object.keys(DIMS);
+  const old = avoid.map((fp) => String(fp).split("."));
+  let best = null, bestScore = 1e9;
+  for (let k = 0; k < 600; k++) {
+    let s = rnd((Number(seed) || 0) * 7919 + k);
+    const st = {};
+    for (const d of keys) { s = rnd(s); st[d] = force[d] ?? s % DIMS[d]; }
+    const fp = keys.map((d) => st[d]).join(".");
+    const worst = Math.max(0, ...old.map((o) => fp.split(".").filter((x, i) => x === o[i]).length));
+    // palette differs from the last 3 reels, font and background from the last 2
+    const fresh = old.slice(-3).every((o) => String(st.pal) !== o[0]) && old.slice(-2).every((o) => String(st.font) !== o[1] && String(st.bg) !== o[2]);
+    if (worst <= 2 && fresh) return { ...st, fp };
+    if (worst < bestScore && fresh) { bestScore = worst; best = { ...st, fp }; }
+  }
+  return best || { pal: 0, font: 0, bg: 0, tile: 0, cap: 0, entry: 0, trans: 0, fp: "0.0.0.0.0.0.0" };
+}
+
+// ---------------------------------------------------------------- helpers
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const num = (page, s) => (page === "BN" ? String(s ?? "").replace(/[0-9]/g, (d) => BN_DIGITS[d]) : String(s ?? ""));
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const plain = (s) => String(s ?? "").replace(/[\[\]*]/g, "").trim();
+const r3 = (x) => +Number(x).toFixed(3);
+const J = JSON.stringify;
+
+function fit(X, text, maxW, maxLines, base, min = 46) {
+  const F = X.F, words = plain(text).split(/\s+/).filter(Boolean);
+  for (let fs = base; fs >= min; fs -= 2) {
+    let lines = 1, x = 0;
+    for (const w of words) {
+      const ww = [...w].length * fs * F.em, sp = x ? fs * 0.28 : 0;
+      if (x + sp + ww > maxW && x > 0) { lines++; x = ww; } else x += sp + ww;
+    }
+    if (lines <= maxLines) return { fs, lines, h: lines * fs * F.lh };
+  }
+  return { fs: min, lines: maxLines, h: maxLines * min * F.lh };
+}
+// "Cut [42%] of spend" -> word spans, bracketed words get the accent. Spaces are margins (flex keeps them).
+function rich(X, text, cls = "w") {
+  let on = false;
+  return String(text ?? "").split(/\s+/).filter(Boolean).map((w) => {
+    if (w.startsWith("[")) on = true;
+    const acc = on;
+    if (w.includes("]")) on = false;
+    return `<span class="${cls}${acc ? " acc" : ""}">${esc(num(X.page, plain(w)))}</span>`;
+  }).join("");
+}
+// element entrance in the reel's chosen style
+function enter(X, sel, t, dur = 0.5, delayStagger = 0) {
+  const st = delayStagger ? `,stagger:${delayStagger}` : "";
+  if (X.entry === "pop") return `tl.fromTo(${J(sel)},{opacity:0,scale:.4},{opacity:1,scale:1,duration:${dur},ease:"back.out(1.9)"${st}},${r3(t)});`;
+  if (X.entry === "rise") return `tl.fromTo(${J(sel)},{opacity:0,y:90,filter:"blur(10px)"},{opacity:1,y:0,filter:"blur(0px)",duration:${dur},ease:"expo.out"${st}},${r3(t)});`;
+  return `tl.fromTo(${J(sel)},{opacity:0,rotationX:-80,transformPerspective:900,transformOrigin:"50% 100%"},{opacity:1,rotationX:0,duration:${dur},ease:"expo.out"${st}},${r3(t)});`;
+}
+const float = (sel, t, dur, amp = 10) => (dur > 1.4 ? `tl.to(${J(sel)},{y:${-amp},duration:${r3(Math.min(1.6, dur / 2))},ease:"sine.inOut",yoyo:true,repeat:1},${r3(t)});` : "");
+const shine = (sel, t) => `tl.fromTo(${J(sel + " .shine")},{xPercent:-160},{xPercent:160,duration:.9,ease:"power2.inOut"},${r3(t)});`;
+
+// a tile holding a logo or an icon; brand logos sit on the card colour, never recoloured
+function tile(X, el, size, id, extra = "") {
+  const e = A.element(el);
+  const pad = Math.round(size * (e.kind === "brand" ? 0.2 : 0.14));
+  const inner = e.mono ? `<div class="ti" style="color:var(--fg)">${e.svg}</div>` : `<div class="ti">${e.svg}</div>`;
+  const tcls = e.kind === "brand" || X.tile !== "outline" ? `tile t-${X.tile}` : "tile t-card";
+  return `<div class="${tcls}" id="${id}" style="width:${size}px;height:${size}px;padding:${pad}px;border-radius:${Math.round(size * 0.26)}px;${extra}">${inner}<i class="shine"></i></div>`;
+}
+const at = (x, y, w, h) => `left:${Math.round(x - w / 2)}px;top:${Math.round(y - h / 2)}px;width:${Math.round(w)}px;height:${Math.round(h)}px`;
+const label = (X, text, x, y, w, id, size = 54, lines = 2) => {
+  if (!plain(text)) return "";
+  const f = fit(X, text, w - 40, lines, size, 40);
+  return `<div class="lbl" id="${id}" style="left:${Math.round(x - w / 2)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;font-size:${f.fs}px">${esc(num(X.page, plain(text)))}</div>`;
+};
+// split a beat into n even moments for things that arrive one after another
+const beats = (S, D, n, lead = 0.25, tail = 0.6) => Array.from({ length: n }, (_, k) => S + lead + (k * Math.max(0.3, D - lead - tail)) / Math.max(1, n));
+
+// ---------------------------------------------------------------- scenes (each returns {html, tl, sfx})
+const SC = {};
+
+SC.hook = (sc, X, S, D) => {
+  const id = X.id, tl = [], sfx = [];
+  const el = sc.brand ? { brand: sc.brand } : sc.icon || sc.emoji ? { icon: sc.icon || sc.emoji } : sc.text;
+  const text = sc.text || sc.title || "";
+  const f = fit(X, text, W - 2 * SIDE, 3, X.page === "BN" ? 104 : 112, 64);
+  let html = "";
+  const hasNum = sc.value !== undefined && String(sc.value).trim() !== "";
+  if (hasNum) {
+    html += `<div class="giant" id="${id}g" style="top:${STAGE.top + 40}px">${esc(num(X.page, (sc.prefix || "") + sc.value + (sc.suffix || "")))}</div>`;
+  } else {
+    html += `<div class="hold" style="${at(CX, STAGE.cy - 120, 420, 420)}">${tile(X, el, 420, `${id}t`)}</div><div class="halo" id="${id}h" style="${at(CX, STAGE.cy - 120, 620, 620)}"></div>`;
+  }
+  if (sc.wrong) html += `<div class="wrong" id="${id}x" style="top:${STAGE.top + 470}px"><span>${esc(num(X.page, plain(sc.wrong)))}</span><i></i></div>`;
+  html += `<h1 class="hk" id="${id}k" style="top:${hasNum ? STAGE.top + 360 : STAGE.top + 560}px;font-size:${f.fs}px">${rich(X, text)}</h1>`;
+  // frame 0 is the thumbnail: everything is already there; motion starts right after
+  tl.push(`tl.fromTo("#${id} .acc",{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%",duration:.4,ease:"power2.inOut"},${r3(S + 0.45)});`,
+    `tl.fromTo("#${id}k",{scale:1.04},{scale:1,duration:1.2,ease:"power2.out"},${r3(S)});`);
+  if (hasNum) tl.push(`tl.fromTo("#${id}g",{scale:1.08},{scale:1,duration:.6,ease:"back.out(2)"},${r3(S)});`);
+  else tl.push(shine(`#${id}t`, S + 0.3), float(`#${id}t`, S + 0.2, D), `tl.fromTo("#${id}h",{scale:.7,opacity:.0},{scale:1.1,opacity:.55,duration:1.2,ease:"power2.out"},${r3(S)});`);
+  if (sc.wrong) { tl.push(`tl.fromTo("#${id}x i",{scaleX:0},{scaleX:1,duration:.3,ease:"power3.inOut"},${r3(S + 0.35)});`); sfx.push({ name: "hit", at: S + 0.4, vol: 0.3 }); }
+  return { html, tl, sfx, noCaps: true };
+};
+
+// one big thing: a logo or an idea icon with its label
+SC.logo = (sc, X, S, D) => {
+  const id = X.id, el = sc.brand ? { brand: sc.brand } : { icon: sc.icon || sc.emoji || sc.label || sc.title };
+  const html = `<div class="ring" id="${id}r" style="${at(CX, STAGE.cy - 40, 640, 640)}"></div><div class="hold" style="${at(CX, STAGE.cy - 40, 460, 460)}">${tile(X, el, 460, `${id}t`)}</div>` + label(X, sc.label || sc.title || sc.brand, CX, STAGE.cy + 230, 860, `${id}l`, 64);
+  return {
+    html,
+    tl: [enter(X, `#${id}t`, S + 0.1, 0.55), shine(`#${id}t`, S + 0.6), float(`#${id}t`, S + 0.7, D - 0.8), enter(X, `#${id}l`, S + 0.35, 0.4),
+      `tl.fromTo("#${id}r",{scale:.5,opacity:.8},{scale:1.25,opacity:0,duration:1.1,ease:"power2.out"},${r3(S + 0.2)});`],
+    sfx: [{ name: "pop", at: S + 0.12, vol: 0.32 }],
+  };
+};
+SC.icon = SC.logo;
+
+// 2-4 logos or icons arriving one by one (e.g. "Meta, Google and TikTok")
+SC.logos = (sc, X, S, D) => {
+  const id = X.id, items = (sc.brands || sc.items || []).slice(0, 4);
+  const n = items.length || 1, size = n <= 2 ? 330 : 280, tl = [], sfx = [];
+  const pos = n <= 3 ? items.map((_, k) => [CX + (k - (n - 1) / 2) * (size + 50), STAGE.cy - 60]) : items.map((_, k) => [CX + (k % 2 ? 1 : -1) * (size / 2 + 30), STAGE.cy - 220 + Math.floor(k / 2) * (size + 70)]);
+  let html = "";
+  const ts = beats(S, D, n, 0.15, 0.9);
+  items.forEach((it, k) => {
+    const el = typeof it === "string" ? it : it;
+    html += `<div class="hold" style="${at(pos[k][0], pos[k][1], size, size)}">${tile(X, el, size, `${id}t${k}`)}</div>`;
+    const name = typeof it === "string" ? it : it.text || it.brand || "";
+    if (n <= 3) html += label(X, name, pos[k][0], pos[k][1] + size / 2 + 24, size, `${id}n${k}`, 44, 1);
+    tl.push(enter(X, `#${id}t${k}`, ts[k], 0.5), shine(`#${id}t${k}`, ts[k] + 0.4));
+    if (n <= 3) tl.push(enter(X, `#${id}n${k}`, ts[k] + 0.15, 0.35));
+    sfx.push({ name: "pop", at: ts[k], vol: 0.3 });
+  });
+  if (sc.label) { html += label(X, sc.label, CX, STAGE.bot - 110, 900, `${id}l`, 58); tl.push(enter(X, `#${id}l`, ts[n - 1] + 0.3, 0.4)); }
+  return { html, tl, sfx };
+};
+
+// A -> B: two things joined by a line that draws itself, a packet travels across (connect, send, integrate)
+SC.connect = (sc, X, S, D) => {
+  const id = X.id, size = 300, y = STAGE.cy - 60, xa = 230, xb = W - 230;
+  const elA = sc.from || sc.left || {}, elB = sc.to || sc.right || {};
+  let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/><path class="ln" id="${id}p" pathLength="1" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/></svg>`;
+  html += `<div class="hold" style="${at(xa, y, size, size)}">${tile(X, elA, size, `${id}a`)}</div><div class="hold" style="${at(xb, y, size, size)}">${tile(X, elB, size, `${id}b`)}</div>`;
+  html += label(X, elA.text || elA.brand || "", xa, y + size / 2 + 26, 340, `${id}la`, 46, 2) + label(X, elB.text || elB.brand || "", xb, y + size / 2 + 26, 340, `${id}lb`, 46, 2);
+  html += `<div class="packet" id="${id}k" style="left:${xa + size / 2 - 22}px;top:${y - 22}px"></div>`;
+  if (sc.via) html += `<div class="hold" style="${at(CX, y - 220, 170, 170)}">${tile(X, sc.via, 170, `${id}v`)}</div>`;
+  if (sc.label) html += label(X, sc.label, CX, STAGE.bot - 90, 900, `${id}l`, 56);
+  const t1 = S + 0.15, t2 = S + Math.min(1.1, D * 0.3), travel = Math.max(0.8, D - (t2 - S) - 0.9);
+  const tl = [enter(X, `#${id}a`, t1), enter(X, `#${id}la`, t1 + 0.2, 0.35), enter(X, `#${id}b`, t2), enter(X, `#${id}lb`, t2 + 0.2, 0.35),
+    `tl.fromTo("#${id}p",{strokeDashoffset:1},{strokeDashoffset:0,duration:${r3(travel * 0.6)},ease:"power2.inOut"},${r3(t2 + 0.3)});`,
+    `tl.fromTo("#${id}k",{x:0,opacity:0},{x:${xb - xa - size},opacity:1,duration:${r3(travel)},ease:"power1.inOut"},${r3(t2 + 0.3)});`,
+    `tl.to("#${id}b",{scale:1.08,duration:.18,yoyo:true,repeat:1,ease:"power2.out"},${r3(t2 + 0.3 + travel)});`];
+  if (sc.via) tl.push(enter(X, `#${id}v`, t2 + 0.5, 0.45));
+  if (sc.label) tl.push(enter(X, `#${id}l`, t2 + 0.6, 0.4));
+  return { html, tl, sfx: [{ name: "pop", at: t1, vol: 0.3 }, { name: "pop", at: t2, vol: 0.3 }, { name: "whoosh", at: t2 + 0.3, vol: 0.2 }, { name: "tick", at: t2 + 0.3 + travel, vol: 0.3 }] };
+};
+
+// a hub with satellites ("7 agents on one account", "one tool, many jobs")
+SC.orbit = (sc, X, S, D) => {
+  const id = X.id, items = (sc.items || []).slice(0, 8), n = items.length || 1, R = 320, cy = STAGE.cy - 40, size = 150;
+  let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><circle class="orb" id="${id}o" cx="${CX}" cy="${cy}" r="${R}" pathLength="1"/></svg>`;
+  html += `<div class="sat" id="${id}s" style="${at(CX, cy, 2 * R + size, 2 * R + size)}">`;
+  items.forEach((it, k) => {
+    const ang = -Math.PI / 2 + (k * 2 * Math.PI) / n, x = R + size / 2 + R * Math.cos(ang), y = R + size / 2 + R * Math.sin(ang);
+    html += `<div class="hold up" style="${at(x, y, size, size)}">${tile(X, it, size, `${id}i${k}`)}</div>`;
+  });
+  html += `</div><div class="hold" style="${at(CX, cy, 300, 300)}">${tile(X, sc.center || sc.brand || { icon: "robot" }, 300, `${id}c`)}</div>`;
+  if (sc.count !== undefined) html += `<div class="badge" id="${id}n" style="left:${CX + 80}px;top:${cy - 190}px">${esc(num(X.page, sc.count))}</div>`;
+  if (sc.label) html += label(X, sc.label, CX, cy + R + 110, 900, `${id}l`, 56);
+  const ts = beats(S, D, n, 0.6, 0.6), tl = [enter(X, `#${id}c`, S + 0.1, 0.55), shine(`#${id}c`, S + 0.5),
+    `tl.fromTo("#${id}o",{strokeDashoffset:1},{strokeDashoffset:0,duration:${r3(Math.min(1.2, D * 0.4))},ease:"power2.inOut"},${r3(S + 0.3)});`,
+    `tl.fromTo("#${id}s",{rotation:-14},{rotation:10,duration:${r3(D)},ease:"none"},${r3(S)});`,
+    `tl.fromTo("#${id}s .up",{rotation:14},{rotation:-10,duration:${r3(D)},ease:"none"},${r3(S)});`];
+  const sfx = [{ name: "pop", at: S + 0.12, vol: 0.32 }];
+  items.forEach((_, k) => { tl.push(enter(X, `#${id}i${k}`, ts[k], 0.4)); sfx.push({ name: "pop", at: ts[k], vol: 0.2 }); });
+  if (sc.count !== undefined) tl.push(`tl.fromTo("#${id}n",{scale:0},{scale:1,duration:.4,ease:"back.out(2.4)"},${r3(ts[n - 1] + 0.3)});`);
+  if (sc.label) tl.push(enter(X, `#${id}l`, ts[n - 1] + 0.4, 0.4));
+  return { html, tl, sfx };
+};
+
+// 2-4 points, each an icon and a few words, arriving with the voice; the current one is lit
+SC.points = (sc, X, S, D) => {
+  const id = X.id, items = (sc.items || []).slice(0, 4).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
+  const rowH = Math.min(200, (STAGE.bot - STAGE.top - 40) / n), y0 = STAGE.cy - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(150, rowH - 30);
+  let html = "";
+  const ts = beats(S, D, n, 0.2, 0.5), tl = [], sfx = [];
+  items.forEach((it, k) => {
+    const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 66, 46);
+    html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
+    tl.push(enter(X, `#${id}p${k}`, ts[k], 0.45), shine(`#${id}t${k}`, ts[k] + 0.3));
+    if (k > 0) tl.push(`tl.to("#${id}p${k - 1}",{opacity:.45,scale:.96,duration:.3},${r3(ts[k])});`);
+    sfx.push({ name: "pop", at: ts[k], vol: 0.26 });
+  });
+  return { html, tl, sfx };
+};
+SC.checklist = SC.points;
+
+// a number that counts up, with an icon; a ring when it is a percent
+SC.counter = (sc, X, S, D) => {
+  const id = X.id, v = Number(sc.value), pct = String(sc.suffix || "").trim() === "%" && v > 0 && v <= 100;
+  const dec = String(sc.value).includes(".") ? String(sc.value).split(".")[1].length : 0, cy = STAGE.cy - 40;
+  let html = "";
+  if (pct) html += `<svg class="plot" viewBox="0 0 ${W} ${H}"><circle class="trk" cx="${CX}" cy="${cy}" r="300"/><circle class="arc" id="${id}r" cx="${CX}" cy="${cy}" r="300" pathLength="100" transform="rotate(-90 ${CX} ${cy})"/></svg>`;
+  html += `<div class="hold" style="${at(CX, cy - (pct ? 120 : 250), 170, 170)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || sc.label || "data" }, 170, `${id}t`)}</div>`;
+  html += `<div class="giant" id="${id}g" style="top:${cy - (pct ? 40 : 110)}px;font-size:${pct ? 170 : 230}px">${esc(num(X.page, sc.prefix || ""))}<span class="cnt" id="${id}c" data-to="${Number.isFinite(v) ? v : 0}" data-dec="${dec}">0</span>${esc(num(X.page, sc.suffix || ""))}</div>`;
+  html += label(X, sc.label, CX, cy + (pct ? 330 : 200), 880, `${id}l`, 58);
+  const tl = [enter(X, `#${id}t`, S + 0.1, 0.45), `tl.fromTo("#${id}g",{opacity:0,scale:.8},{opacity:1,scale:1,duration:.5,ease:"expo.out"},${r3(S + 0.2)});`,
+    `count("#${id}c",${r3(S + 0.25)},${r3(Math.min(1.4, D * 0.5))},${J(X.page)});`, enter(X, `#${id}l`, S + 0.6, 0.4)];
+  if (pct) tl.push(`tl.fromTo("#${id}r",{strokeDashoffset:100},{strokeDashoffset:${r3(100 - v)},duration:${r3(Math.min(1.4, D * 0.5))},ease:"power3.out"},${r3(S + 0.25)});`);
+  return { html, tl, sfx: [{ name: "tick", at: S + 0.25, vol: 0.25 }, { name: "pop", at: S + 0.1, vol: 0.25 }] };
+};
+SC.stat = SC.counter;
+
+// bar chart that builds bar by bar; the highlighted bar lights up and gets a note
+SC.chart = (sc, X, S, D) => {
+  const id = X.id;
+  let vals, labels, hi;
+  if (sc.type === "bars") { vals = [sc.before?.value, sc.after?.value].map(Number); labels = [sc.before?.label, sc.after?.label]; hi = 1; }
+  else { vals = (sc.values || []).slice(0, 6).map(Number); labels = (sc.labels || []).slice(0, 6); hi = Number.isInteger(sc.highlight) ? sc.highlight : vals.length - 1; }
+  if (!vals.length || vals.some((v) => !Number.isFinite(v))) return SC.points({ items: labels }, X, S, D);
+  const top = STAGE.top + 170, base = STAGE.bot - 110, ph = base - top, n = vals.length, gap = n <= 3 ? 80 : 36;
+  const bw = Math.min(220, (W - 2 * SIDE - gap * (n - 1)) / n), x0 = CX - (bw * n + gap * (n - 1)) / 2, mx = Math.max(...vals.map(Math.abs), 1e-9);
+  let html = `<div class="axis" style="top:${base}px"></div>`;
+  if (sc.icon || sc.brand) html += `<div class="hold" style="${at(SIDE + 70, STAGE.top + 60, 130, 130)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon }, 130, `${id}i`)}</div>`;
+  if (sc.title || sc.label) html += label(X, sc.title || sc.label, CX + (sc.icon || sc.brand ? 80 : 0), STAGE.top + 25, 760, `${id}h`, 52, 1);
+  const ts = beats(S, D, n, 0.3, 1.0), tl = [], sfx = [];
+  if (sc.icon || sc.brand) tl.push(enter(X, `#${id}i`, S + 0.05, 0.4));
+  if (sc.title || sc.label) tl.push(enter(X, `#${id}h`, S + 0.1, 0.4));
+  vals.forEach((v, k) => {
+    const h = Math.max(10, Math.round((Math.abs(v) / mx) * ph)), x = Math.round(x0 + k * (bw + gap));
+    const dec = String(v).includes(".") ? String(v).split(".")[1].length : 0;
+    html += `<div class="bar${k === hi ? " hi" : ""}" id="${id}b${k}" style="left:${x}px;width:${Math.round(bw)}px;top:${base - h}px;height:${h}px"></div>`;
+    html += `<div class="val" id="${id}v${k}" style="left:${x - 30}px;width:${Math.round(bw) + 60}px;top:${base - h - 84}px">${esc(num(X.page, sc.prefix || ""))}<span class="cnt" data-to="${v}" data-dec="${dec}">0</span>${esc(num(X.page, sc.unit || ""))}</div>`;
+    html += `<div class="xl" style="left:${x - gap / 2}px;width:${Math.round(bw + gap)}px;top:${base + 18}px">${esc(num(X.page, plain(labels[k])))}</div>`;
+    tl.push(`tl.fromTo("#${id}b${k}",{scaleY:0},{scaleY:1,duration:.55,ease:"expo.out"},${r3(ts[k])});`, `tl.fromTo("#${id}v${k}",{opacity:0,y:24},{opacity:1,y:0,duration:.3},${r3(ts[k] + 0.12)});`, `count("#${id}v${k} .cnt",${r3(ts[k])},.55,${J(X.page)});`);
+    sfx.push({ name: "pop", at: ts[k], vol: 0.2 });
+  });
+  const tHi = ts[n - 1] + 0.6;
+  tl.push(`tl.to("#${id} .bar:not(.hi)",{opacity:.35,duration:.3},${r3(tHi)});`);
+  if (sc.note) {
+    const hx = x0 + hi * (bw + gap) + bw / 2, hy = base - Math.round((Math.abs(vals[hi]) / mx) * ph) - 110;
+    const nx = Math.min(W - SIDE - 260, Math.max(SIDE + 260, hx - 120));
+    html += `<div class="note" id="${id}n" style="left:${Math.round(nx - 260)}px;top:${Math.max(STAGE.top + 110, hy - 150)}px;width:520px">${esc(num(X.page, plain(sc.note)))}</div>`;
+    tl.push(enter(X, `#${id}n`, tHi + 0.1, 0.4));
+  }
+  return { html, tl, sfx };
+};
+SC.bars = SC.chart;
+
+// process: icon nodes on a line, a token travels from step to step, finished steps get a tick
+SC.flow = (sc, X, S, D) => {
+  const id = X.id, items = (sc.items || []).slice(0, 5).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
+  const top = STAGE.top + 60, bot = STAGE.bot - 60, step = n > 1 ? (bot - top) / (n - 1) : 0, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
+  let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
+  const ts = beats(S, D, n, 0.25, 0.5), tl = [], sfx = [];
+  items.forEach((it, k) => {
+    const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 60, 44);
+    html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
+    html += `<div class="step" id="${id}s${k}" style="left:${nx + isz / 2 + 40}px;top:${Math.round(y - f.h / 2)}px;width:${W - SIDE - (nx + isz / 2 + 40)}px;font-size:${f.fs}px"><em>${num(X.page, k + 1)}</em> ${esc(num(X.page, plain(it.text)))}</div>`;
+    tl.push(enter(X, `#${id}t${k}`, ts[k], 0.45), `tl.fromTo("#${id}s${k}",{opacity:0,x:-40},{opacity:1,x:0,duration:.4,ease:"expo.out"},${r3(ts[k] + 0.08)});`);
+    if (k < n - 1) tl.push(`tl.to("#${id}s${k}",{opacity:.5,duration:.25},${r3(ts[k + 1])});`, `tl.fromTo("#${id}c${k}",{scale:0},{scale:1,duration:.3,ease:"back.out(2.5)"},${r3(ts[k + 1])});`);
+    sfx.push({ name: "pop", at: ts[k], vol: 0.24 });
+  });
+  if (n > 1) {
+    tl.push(`tl.fromTo("#${id}p",{strokeDashoffset:1},{strokeDashoffset:0,duration:${r3(ts[n - 1] - ts[0])},ease:"none"},${r3(ts[0])});`,
+      `gsap.set("#${id}k",{x:${nx - 18},y:${top - 18}});`, `tl.fromTo("#${id}k",{opacity:0},{opacity:1,duration:.15},${r3(ts[0])});`,
+      `tl.to("#${id}k",{y:${top + step * (n - 1) - 18},duration:${r3(ts[n - 1] - ts[0])},ease:"none"},${r3(ts[0])});`);
+    html += `<div class="packet" id="${id}k" style="left:0;top:0;opacity:0"></div>`;
+  }
+  return { html, tl, sfx };
+};
+SC.steps = SC.flow;
+SC.timeline = SC.flow;
+
+// two sides; the weaker one is struck and greys out, the winner grows and gets a tick
+SC.compare = (sc, X, S, D) => {
+  const id = X.id;
+  const L = sc.left || sc.them || sc.before || {}, R = sc.right || sc.us || sc.after || {};
+  const cw = 450, ch = 600, y = STAGE.cy - 40, xl = CX - cw / 2 - 20, xr = CX + cw / 2 + 20;
+  const side = (s, x, cls) => {
+    const txt = plain(s.text || (s.points || s.items || []).slice(0, 2).join(" · ")), f = fit(X, txt, cw - 70, 4, 50, 40);
+    return `<div class="side ${cls}" id="${id}${cls}" style="${at(x, y, cw, ch)}"><div class="hold rel" style="width:190px;height:190px">${tile(X, s.brand ? { brand: s.brand } : { icon: s.icon || s.label || txt }, 190, `${id}${cls}t`)}</div><b>${esc(num(X.page, plain(s.label)))}</b><p style="font-size:${f.fs}px">${esc(num(X.page, txt))}</p><i class="stamp">✕</i><i class="okb">✓</i></div>`;
+  };
+  const html = side(L, xl, "old") + side(R, xr, "new") + `<div class="vs" id="${id}vs" style="top:${y - 60}px">VS</div>`;
+  const t2 = S + Math.max(1.1, D * 0.45);
+  return {
+    html,
+    tl: [enter(X, `#${id}old`, S + 0.1, 0.5), `tl.fromTo("#${id}vs",{scale:0},{scale:1,duration:.35,ease:"back.out(2)"},${r3(S + 0.4)});`, enter(X, `#${id}new`, S + 0.55, 0.5),
+      `tl.to("#${id}old",{opacity:.5,scale:.94,filter:"grayscale(1)",duration:.35},${r3(t2)});`, `tl.fromTo("#${id}old .stamp",{scale:2.4,opacity:0,rotation:-20},{scale:1,opacity:1,rotation:-12,duration:.3,ease:"power4.in"},${r3(t2)});`,
+      `tl.to("#${id}new",{scale:1.06,duration:.35,ease:"back.out(2)"},${r3(t2 + 0.15)});`, `tl.fromTo("#${id}new .okb",{scale:0},{scale:1,duration:.35,ease:"back.out(2.5)"},${r3(t2 + 0.25)});`],
+    sfx: [{ name: "pop", at: S + 0.1, vol: 0.25 }, { name: "pop", at: S + 0.55, vol: 0.25 }, { name: "hit", at: t2, vol: 0.35 }],
+  };
+};
+SC.versus = SC.compare;
+
+// an app screen in a phone: the question is typed, the answer arrives line by line
+SC.chat = (sc, X, S, D) => {
+  const id = X.id, pw = 600, phh = 800, y = STAGE.cy - 20;
+  const app = A.element(sc.app ? { brand: sc.app } : { icon: "robot" });
+  const answers = (sc.answer || sc.lines || sc.items || []).slice(0, 3).map(plain);
+  const q = plain(sc.question || sc.prompt || sc.title || "");
+  let html = `<div class="phone" id="${id}f" style="${at(CX, y, pw, phh)}"><div class="bar"><span class="ai">${app.svg}</span><b>${esc(sc.app || "AI")}</b></div><div class="msgs">`;
+  if (q) html += `<div class="bub me" id="${id}q"><span class="typed" data-full="${esc(num(X.page, q))}"></span></div>`;
+  answers.forEach((a, k) => { html += `<div class="bub ai2" id="${id}a${k}">${esc(num(X.page, a))}</div>`; });
+  html += `</div></div>`;
+  const tq = S + 0.45, tqEnd = Math.min(S + D * 0.45, tq + [...q].length * 0.035), per = (S + D - 0.5 - tqEnd) / Math.max(1, answers.length);
+  const tl = [`tl.fromTo("#${id}f",{opacity:0,y:140,rotationX:18,transformPerspective:1400},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
+  if (q) tl.push(`tl.fromTo("#${id}q",{opacity:0,scale:.9},{opacity:1,scale:1,duration:.25},${r3(tq - 0.1)});`, `typeOn("#${id}q .typed",${r3(tq)},${r3(Math.max(0.4, tqEnd - tq))});`);
+  answers.forEach((_, k) => tl.push(`tl.fromTo("#${id}a${k}",{opacity:0,y:40},{opacity:1,y:0,duration:.35,ease:"expo.out"},${r3(tqEnd + 0.2 + k * per)});`));
+  return { html, tl, sfx: [{ name: "whoosh", at: S + 0.05, vol: 0.2 }, ...answers.map((_, k) => ({ name: "pop", at: tqEnd + 0.2 + k * per, vol: 0.2 }))] };
+};
+SC.type = SC.chat; SC.terminal = SC.chat;
+
+// myth: the wrong belief gets a red stamp, the right one slides in under it
+SC.myth = (sc, X, S, D) => {
+  const id = X.id, wrong = plain(sc.wrong || sc.myth || ""), right = plain(sc.right || sc.truth || sc.text || "");
+  const fw = fit(X, wrong, W - 2 * SIDE - 80, 3, 70, 46), fr = fit(X, right, W - 2 * SIDE - 80, 3, 70, 46);
+  const t2 = S + Math.max(1.0, D * 0.45);
+  const html = `<div class="mcard bad" id="${id}w" style="left:${SIDE}px;top:${STAGE.top + 40}px;width:${W - 2 * SIDE}px"><span style="font-size:${fw.fs}px">${esc(num(X.page, wrong))}</span><i class="stamp">✕</i></div>` +
+    `<div class="mcard good" id="${id}r" style="left:${SIDE}px;top:${STAGE.top + 120 + fw.h + 80}px;width:${W - 2 * SIDE}px"><div class="hold rel" style="width:120px;height:120px">${tile(X, { icon: sc.icon || "check-mark-button" }, 120, `${id}t`)}</div><span style="font-size:${fr.fs}px">${esc(num(X.page, right))}</span></div>`;
+  return {
+    html,
+    tl: [enter(X, `#${id}w`, S + 0.1, 0.45), `tl.fromTo("#${id}w .stamp",{scale:2.6,opacity:0,rotation:-25},{scale:1,opacity:1,rotation:-12,duration:.28,ease:"power4.in"},${r3(S + 0.75)});`,
+      `tl.to("#${id}w",{opacity:.55,duration:.3},${r3(t2)});`, enter(X, `#${id}r`, t2, 0.5)],
+    sfx: [{ name: "hit", at: S + 0.98, vol: 0.38 }, { name: "pop", at: t2, vol: 0.28 }],
+  };
+};
+
+SC.end = (sc, X, S, D) => {
+  const id = X.id, cue = sc.cue || sc.text || "", f = fit(X, cue, W - 2 * SIDE, 3, 92, 56);
+  const html = `<div class="hold" style="${at(CX, STAGE.top + 200, 300, 300)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || "outbox-tray" }, 300, `${id}t`)}</div>` +
+    `<h2 class="cue" id="${id}q" style="top:${STAGE.top + 400}px;font-size:${f.fs}px">${rich(X, cue)}</h2>` +
+    (X.handle ? `<div class="handle" id="${id}h" style="top:${STAGE.top + 420 + f.h + 50}px">${esc(X.handle)}</div>` : "");
+  return {
+    html,
+    tl: [enter(X, `#${id}t`, S + 0.05, 0.5), shine(`#${id}t`, S + 0.5), `tl.fromTo("#${id}q",{opacity:0,y:50},{opacity:1,y:0,duration:.5,ease:"expo.out"},${r3(S + 0.25)});`,
+      `tl.fromTo("#${id} .acc",{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%",duration:.4},${r3(S + 0.7)});`, X.handle ? enter(X, `#${id}h`, S + 0.6, 0.4) : ""],
+    sfx: [{ name: "pop", at: S + 0.05, vol: 0.3 }],
+    noCaps: true,
+  };
+};
+
+// anything else: map to the nearest element scene
+function route(sc) {
+  if (SC[sc.type]) return SC[sc.type];
+  if (sc.type === "punch") return (s, X, S, D) => SC.hook({ ...s, text: (s.words || []).join(" ") || s.text }, X, S, D);
+  if (sc.type === "progress") return (s, X, S, D) => SC.compare({ left: { label: s.left, text: `${s.value}%`, icon: s.left }, right: { label: s.right, text: `${100 - s.value}%`, icon: s.right } }, X, S, D);
+  if (["repo", "mock", "chat"].includes(sc.type)) return SC.chat;
+  if (["rank", "tiles", "list"].includes(sc.type)) return (s, X, S, D) => SC.points({ items: s.items || [s.name || s.text] }, X, S, D);
+  return (s, X, S, D) => SC.logo({ icon: s.icon || s.text || s.title, label: s.text || s.title }, X, S, D);
+}
+
+// ---------------------------------------------------------------- subtitles: the spoken words, active word lit
+const FILLER_NONE = new Set();
+function captions(X, words, windows) {
+  const tl = [];
+  let html = "";
+  const groups = [];
+  let cur = [];
+  words.forEach((w, k) => {
+    const blocked = windows.some(([a, b]) => w.start >= a - 0.02 && w.start < b);
+    if (blocked) { if (cur.length) { groups.push(cur); cur = []; } return; }
+    cur.push(w);
+    const pause = words[k + 1] ? words[k + 1].start - w.end : 1;
+    if (cur.length >= 3 || pause > 0.22 || /[.,!?।:;]$/.test(w.text)) { groups.push(cur); cur = []; }
+  });
+  if (cur.length) groups.push(cur);
+  groups.forEach((g, gi) => {
+    const gid = `cg${gi}`;
+    const a = r3(Math.max(0, g[0].start - 0.05));
+    const b = r3(groups[gi + 1] ? Math.min(groups[gi + 1][0].start - 0.03, g[g.length - 1].end + 0.6) : g[g.length - 1].end + 0.5);
+    html += `<div class="cg" id="${gid}">${g.map((w, j) => `<span class="cw" id="${gid}w${j}">${esc(num(X.page, plain(w.text)))}</span>`).join("")}</div>`;
+    tl.push(`tl.fromTo("#${gid}",{opacity:0,y:18,scale:.96},{opacity:1,y:0,scale:1,duration:.14,ease:"power2.out"},${a});`, `tl.to("#${gid}",{opacity:0,duration:.08},${r3(Math.max(a + 0.15, b - 0.08))});`);
+    g.forEach((w, j) => { tl.push(`tl.set("#${gid}w${j}",{className:"cw on"},${r3(Math.max(a, w.start - 0.02))});`, `tl.set("#${gid}w${j}",{className:"cw"},${r3(Math.max(a + 0.05, w.end))});`); });
+  });
+  return { html, tl };
+}
+
+// ---------------------------------------------------------------- page
+function build(spec, dir, opts = {}) {
+  const page = spec.page === "BN" ? "BN" : "EN";
+  const st = pickStyle(spec.seed, spec.avoid || [], spec.style || {});
+  const P = PALETTES[st.pal], F = FONTS[page][st.font % FONTS[page].length];
+  const X0 = { page, F, tile: TILES[st.tile], entry: ENTRY[st.entry], handle: spec.handle };
+  const scenes = spec.scenes || [];
+  const starts = [];
+  let t = 0;
+  for (const sc of scenes) { starts.push(r3(t)); t += Math.max(1.2, Number(sc.sec) || 3); }
+  const total = r3(Math.max(t, (spec.captions?.at(-1)?.end || 0) + 0.6));
+  const kinds = TRANS[st.trans];
+  const tl = [], sfx = [], noCapWin = [];
+  let html = "";
+  scenes.forEach((sc, i) => {
+    const S = starts[i], D = Math.max(1.2, Number(sc.sec) || 3), E = r3(S + D);
+    const X = { ...X0, id: `s${i}`, i };
+    const v = route(sc)(sc, X, S, D);
+    html += `<div class="scene" id="s${i}"><div class="cam">${v.html}</div></div>`;
+    tl.push(...v.tl.filter(Boolean));
+    sfx.push(...(v.sfx || []));
+    if (v.noCaps) noCapWin.push([S, E]);
+    const d = i % 2 ? -1 : 1;
+    tl.push(`tl.fromTo("#s${i} .cam",{scale:1,x:0},{scale:1.045,x:${d * 8},duration:${r3(D)},ease:"none"},${S});`);
+    const kind = kinds[i % kinds.length];
+    // scenes overlap by 0.15 s so a cut never shows an empty frame
+    if (i === 0) tl.push(`gsap.set("#s0",{opacity:1});`);
+    else {
+      const from = { zoom: `{scale:.8,opacity:0,filter:"blur(14px)"}`, whip: `{x:${d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:300,opacity:0,filter:"blur(12px)"}`, push: `{y:-320,opacity:0}`, flip: `{rotationY:${d * 70},transformPerspective:1400,opacity:0}`, iris: `{clipPath:"circle(0% at 50% 40%)",opacity:1}` }[kind];
+      const to = kind === "iris" ? `{clipPath:"circle(110% at 50% 40%)",duration:.42,ease:"power3.out"}` : `{x:0,y:0,scale:1,rotationY:0,opacity:1,filter:"blur(0px)",duration:.36,ease:"expo.out"}`;
+      tl.push(`tl.fromTo("#s${i}",${from},${to},${r3(S - 0.15)});`);
+      sfx.push({ name: "whoosh", at: Math.max(0, S - 0.2), vol: 0.22 });
+    }
+    if (i < scenes.length - 1) {
+      const out = { zoom: `{scale:1.18,opacity:0,filter:"blur(12px)"}`, whip: `{x:${-d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:-260,opacity:0,filter:"blur(10px)"}`, push: `{y:320,opacity:0}`, flip: `{rotationY:${-d * 70},transformPerspective:1400,opacity:0}`, iris: `{opacity:0}` }[kinds[(i + 1) % kinds.length]];
+      tl.push(`tl.to("#s${i}",{...${out},duration:.22,ease:"power2.in"},${r3(E - 0.12)});`);
+    }
+  });
+  sfx.push({ name: "riser", at: Math.max(0, starts[starts.length - 1] - 0.9), vol: 0.18 });
+  const cap = captions({ page }, spec.captions || [], noCapWin);
+  tl.push(...cap.tl);
+  // background drift (seek-safe, one move per layer)
+  tl.push(`tl.fromTo("#bgp",{backgroundPosition:"0px 0px"},{backgroundPosition:"${BGS[st.bg] === "rays" ? "240px 0px" : "0px 240px"}",duration:${total},ease:"none"},0);`,
+    `tl.fromTo("#g1",{x:0,y:0},{x:260,y:200,duration:${total},ease:"sine.inOut"},0);`, `tl.fromTo("#g2",{x:0,y:0},{x:-240,y:-260,duration:${total},ease:"sine.inOut"},0);`);
+
+  // assets
+  let faces = "";
+  if (!opts.noAssets) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(path.join(dir, "assets", "fonts"), { recursive: true });
+    fs.copyFileSync(path.join(NM, "gsap", "dist", "gsap.min.js"), path.join(dir, "assets", "gsap.min.js"));
+    for (const [file, w] of F.files) {
+      const src = path.join(NM, "@fontsource", file);
+      if (!fs.existsSync(src)) continue;
+      const name = path.basename(file);
+      fs.copyFileSync(src, path.join(dir, "assets", "fonts", name));
+      faces += `@font-face{font-family:'${F.fam}';src:url('assets/fonts/${name}') format('woff2');font-weight:${w};font-display:block}\n`;
+    }
+  } else fs.mkdirSync(dir, { recursive: true });
+
+  const L = !!P.light, capStyle = CAPS[st.cap];
+  const bgPat = {
+    grid: `background-image:linear-gradient(${P.edge} 2px,transparent 2px),linear-gradient(90deg,${P.edge} 2px,transparent 2px);background-size:110px 110px`,
+    dots: `background-image:radial-gradient(${P.edge} 3px,transparent 3.5px);background-size:56px 56px`,
+    glow: `background:none`,
+    rays: `background-image:repeating-linear-gradient(115deg,${P.edge} 0 2px,transparent 2px 90px)`,
+    mesh: `background-image:radial-gradient(circle at 20% 30%,${P.edge},transparent 40%),radial-gradient(circle at 80% 70%,${P.edge},transparent 40%)`,
+  }[BGS[st.bg]];
+  const tileCss = {
+    card: `background:${P.card};box-shadow:0 30px 60px rgba(0,0,0,${L ? 0.14 : 0.5}),0 2px 0 rgba(255,255,255,${L ? 0.9 : 0.06}) inset,0 0 0 2px ${P.edge}`,
+    glass: `background:linear-gradient(160deg,rgba(255,255,255,${L ? 0.95 : 0.16}),rgba(255,255,255,${L ? 0.65 : 0.04}));box-shadow:0 30px 70px rgba(0,0,0,${L ? 0.12 : 0.55}),0 0 0 2px rgba(255,255,255,${L ? 0.9 : 0.14}) inset`,
+    outline: `background:${L ? "#FFFFFF" : P.card};box-shadow:0 0 0 4px ${P.a},0 0 40px ${P.edge},0 24px 50px rgba(0,0,0,${L ? 0.12 : 0.5})`,
+  };
+  const capCss = {
+    pill: `.cg{gap:0}.cw{padding:.06em .22em;border-radius:.24em;margin:0 .06em}.cw.on{background:${P.a};color:${P.onA}}.cgbox{background:${L ? "rgba(255,255,255,.92)" : "rgba(0,0,0,.55)"}}`,
+    color: `.cw{margin:0 .14em;-webkit-text-stroke:${L ? "0" : "8px rgba(0,0,0,.55)"};paint-order:stroke fill}.cw.on{color:${P.a}}`,
+    underline: `.cw{margin:0 .14em;background:linear-gradient(${P.a},${P.a}) no-repeat 0 100%/0% .16em}.cw.on{background-size:100% .16em}`,
+  }[capStyle];
+
+  const doc = `<!doctype html>
+<html lang="${page === "BN" ? "bn" : "en"}" data-resolution="portrait">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=${W}, height=${H}" />
+<!-- v10 style ${st.fp}: palette=${P.name} font=${F.name} bg=${BGS[st.bg]} tile=${TILES[st.tile]} caption=${capStyle} entry=${ENTRY[st.entry]} transitions=${kinds.join("/")} -->
+<script src="assets/gsap.min.js"></script>
+<style>
+${faces}
+:root{--bg:${P.bg};--bg2:${P.bg2};--fg:${P.fg};--dim:${P.dim};--a:${P.a};--b:${P.b};--good:${P.good};--bad:${P.bad};--onA:${P.onA};--edge:${P.edge};--card:${P.card}}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
+#root{position:relative;width:${W}px;height:${H}px;overflow:hidden;font-family:'${F.fam}',sans-serif;color:var(--fg);font-weight:${F.w}}
+#bg{position:absolute;inset:0;background:radial-gradient(1200px 1000px at 50% 30%,var(--bg2),var(--bg) 75%)}
+#bgp{position:absolute;inset:-300px;${bgPat};-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 75%)}
+.glow{position:absolute;width:1100px;height:1100px;border-radius:50%;opacity:${L ? 0.35 : 0.3}}
+#g1{left:-520px;top:-260px;background:radial-gradient(closest-side,var(--a),transparent)}#g2{right:-560px;top:980px;background:radial-gradient(closest-side,var(--b),transparent)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(0,0,0,${L ? 0.08 : 0.5}))}
+.scene{position:absolute;inset:0;opacity:0}
+.cam{position:absolute;inset:0;transform-origin:50% 38%}
+.hold{position:absolute}.hold.rel{position:relative;flex:none}
+.tile{position:relative;overflow:hidden;opacity:1}.t-card{${tileCss.card}}.t-glass{${tileCss.glass}}.t-outline{${tileCss.outline}}
+.ti{width:100%;height:100%;display:flex;align-items:center;justify-content:center}.ti svg{width:100%;height:100%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18))}
+.shine{position:absolute;top:-20%;left:0;width:45%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:rotate(12deg) translateX(-160%)}
+.halo,.ring{position:absolute;border-radius:50%}.halo{background:radial-gradient(closest-side,var(--a),transparent 70%);opacity:.5}.ring{border:6px solid var(--a)}
+.lbl{position:absolute;text-align:center;font-weight:${F.w};line-height:${F.lh};letter-spacing:${F.track};color:var(--fg)}
+.hk,.cue{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;display:flex;flex-wrap:wrap;justify-content:center;text-align:center;line-height:${F.lh};letter-spacing:${F.track};font-weight:${F.w}}
+.w{display:inline-block;margin:0 .14em}
+.acc{background:linear-gradient(var(--a),var(--a)) no-repeat 0 0/100% 100%;color:var(--onA);padding:0 .14em;border-radius:.14em}
+.giant{position:absolute;left:0;width:${W}px;text-align:center;font-size:260px;line-height:1;color:var(--a);letter-spacing:-0.03em;white-space:nowrap}
+.wrong{position:absolute;left:0;width:${W}px;text-align:center;font-size:60px;color:var(--dim)}.wrong span{position:relative;display:inline-block}
+.wrong i{position:absolute;left:30%;right:30%;top:52%;height:8px;background:var(--bad);transform-origin:0 50%}
+.plot{position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:visible}
+.dash{fill:none;stroke:var(--edge);stroke-width:8;stroke-dasharray:4 18;stroke-linecap:round}
+.ln{fill:none;stroke:var(--a);stroke-width:10;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.orb{fill:none;stroke:var(--edge);stroke-width:4;stroke-dasharray:1;stroke-dashoffset:1}
+.packet{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--a);box-shadow:0 0 0 10px color-mix(in srgb,var(--a) 30%,transparent),0 0 40px var(--a)}
+.sat{position:absolute}
+.badge{position:absolute;min-width:110px;height:110px;padding:0 24px;border-radius:55px;background:var(--b);color:#fff;font-size:64px;line-height:110px;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.pt{position:absolute;display:flex;align-items:center;gap:40px;line-height:${F.lh};transform-origin:0 50%}
+.trk{fill:none;stroke:var(--edge);stroke-width:44}.arc{fill:none;stroke:var(--a);stroke-width:44;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.axis{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;height:5px;border-radius:3px;background:var(--fg);opacity:.4}
+.bar{position:absolute;border-radius:22px 22px 6px 6px;background:var(--dim);transform-origin:50% 100%}.bar.hi{background:linear-gradient(180deg,var(--a),var(--b))}
+.val{position:absolute;text-align:center;font-size:62px;line-height:1}.xl{position:absolute;text-align:center;font-size:44px;color:var(--dim)}
+.note{position:absolute;padding:20px 28px;border-radius:22px;background:var(--b);color:#fff;font-size:46px;line-height:1.2;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.tick{position:absolute;right:-14px;bottom:-14px;width:64px;height:64px;border-radius:50%;background:var(--good);color:#fff;font-size:40px;line-height:64px;text-align:center;transform:scale(0)}
+.step{position:absolute;display:flex;align-items:center;gap:.4em;line-height:${F.lh}}.step em{font-style:normal;color:var(--a)}
+.side{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;border-radius:40px;text-align:center;${tileCss.card}}
+.side b{font-size:44px;letter-spacing:.04em;text-transform:uppercase}.side.old b{color:var(--bad)}.side.new b{color:var(--good)}.side p{line-height:1.2;font-weight:600}
+.stamp,.okb{position:absolute;font-style:normal;transform:scale(0)}.stamp{top:30px;right:30px;width:120px;height:120px;border-radius:50%;border:10px solid var(--bad);color:var(--bad);font-size:80px;line-height:100px;text-align:center}
+.okb{top:-30px;right:-30px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
+.vs{position:absolute;left:${CX - 70}px;width:140px;height:140px;border-radius:50%;background:var(--a);color:var(--onA);font-size:56px;line-height:140px;text-align:center;z-index:2}
+.phone{position:absolute;border-radius:70px;padding:26px;background:${L ? "#111" : "#000"};box-shadow:0 40px 90px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.12) inset;overflow:hidden}
+.phone .bar{display:flex;align-items:center;gap:18px;height:110px;padding:0 30px;border-radius:44px 44px 0 0;background:#1A1C22;color:#fff;font-size:40px}
+.phone .ai{width:64px;height:64px;display:inline-flex;padding:6px;border-radius:16px;background:#fff}.phone .ai svg{width:100%;height:100%}
+.msgs{display:flex;flex-direction:column;gap:22px;padding:30px;height:calc(100% - 110px);background:#F4F5F8;border-radius:0 0 44px 44px}
+.bub{max-width:86%;padding:22px 28px;border-radius:30px;font-size:38px;line-height:1.3;font-weight:600}.bub.me{align-self:flex-end;background:var(--a);color:var(--onA);min-height:80px}.bub.ai2{align-self:flex-start;background:#fff;color:#15171C;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.mcard{position:absolute;display:flex;align-items:center;gap:30px;padding:40px 44px;border-radius:36px;line-height:${F.lh};${tileCss.card}}.mcard.bad{color:var(--dim)}.mcard .stamp{top:-30px;right:-20px}
+.handle{position:absolute;left:0;width:${W}px;text-align:center;font-size:48px;color:var(--a)}
+#caps{position:absolute;left:0;top:${CAP.top}px;width:${W}px;height:${CAP.h}px;z-index:30}
+.cg{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;top:0;display:flex;flex-wrap:wrap;justify-content:center;font-size:${page === "BN" ? 62 : 66}px;line-height:${F.lh};opacity:0}
+.cw{display:inline-block;color:var(--fg)}
+${capCss}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="${total}" data-width="${W}" data-height="${H}">
+<div id="bgl" class="clip" data-start="0" data-duration="${total}" data-track-index="0"><div id="bg"></div><div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="bgp"></div><div id="vig"></div></div>
+<div id="scenes" class="clip" data-start="0" data-duration="${total}" data-track-index="1">${html}</div>
+<div id="caps" class="clip" data-start="0" data-duration="${total}" data-track-index="2">${cap.html}</div>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+function count(sel, at, dur, page) {
+  var el = document.querySelector(sel); if (!el) return;
+  var to = Number(el.dataset.to) || 0, dec = Number(el.dataset.dec) || 0, o = { v: 0 }, bn = "০১২৩৪৫৬৭৮৯";
+  var put = function (v) { var s = v.toFixed(dec); el.textContent = page === "BN" ? s.replace(/[0-9]/g, function (d) { return bn[d]; }) : s; };
+  put(0);
+  tl.fromTo(o, { v: 0 }, { v: to, duration: dur, ease: "power2.out", onUpdate: function () { put(o.v); } }, at);
+}
+function typeOn(sel, at, dur) {
+  var el = document.querySelector(sel); if (!el) return;
+  var s = el.dataset.full || "", o = { n: 0 };
+  tl.fromTo(o, { n: 0 }, { n: s.length, duration: dur, ease: "none", onUpdate: function () { el.textContent = s.slice(0, Math.round(o.n)); } }, at);
+}
+${tl.join("\n")}
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>`;
+  fs.writeFileSync(path.join(dir, "index.html"), doc);
+  fs.writeFileSync(path.join(dir, "hyperframes.json"), JSON.stringify({ name: "reel" }));
+  return { total, sfx: sfx.filter((e) => e.at >= 0 && e.at < total).map((e) => ({ ...e, at: r3(e.at) })), style: st.fp, variant: `${P.name}/${F.name}/${BGS[st.bg]}/${TILES[st.tile]}/${capStyle}` };
+}
+
+module.exports = { build, pickStyle, PALETTES, SC };

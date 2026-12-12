@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { build, TRANSITIONS, gap } = require("./hf/build");
 const explainer = require("./hf/explainer"); // v9: spec.template (data | howto) picks the explainer templates
+const v10 = require("./hf/build10"); // v10 "element first": spec.template = "v10" (logos, icons, diagrams; style never repeats)
 const { cleanVoice, align, mix, duration } = require("./audio");
 
 const HF = path.join(__dirname, "node_modules", ".bin", "hyperframes");
@@ -50,12 +51,14 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
     captions = timing.words.map((w) => ({ ...w, start: w.start + VOICE_DELAY, end: w.end + VOICE_DELAY }));
   }
   const proj = path.join(work, "proj");
-  const useX = Boolean(spec.template && explainer.TEMPLATES[spec.template]);
-  const { total, variant } = (useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
+  const use10 = spec.template === "v10";
+  const useX = !use10 && Boolean(spec.template && explainer.TEMPLATES[spec.template]);
+  const built = (use10 ? v10.build : useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
+  const { total, variant } = built;
   const silent = path.join(work, "silent.mp4");
   await run(HF, ["render", "-o", silent, "-w", process.env.HF_WORKERS || "1", "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 15 * 60 * 1000, maxBuffer: 64e6 });
-  mix({ video: silent, voice: cleanWav, sfx: sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
-  return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: useX ? spec.template : undefined, variant };
+  mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
+  return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }
 
 module.exports = { renderReelHF, timeScenes, sfxPlan };

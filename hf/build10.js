@@ -137,12 +137,12 @@ SC.hook = (sc, X, S, D) => {
   if (hasNum) {
     html += `<div class="giant" id="${id}g" style="top:${STAGE.top + 40}px">${esc(num(X.page, (sc.prefix || "") + sc.value + (sc.suffix || "")))}</div>`;
   } else {
-    html += `<div class="hold" style="${at(CX, STAGE.cy - 120, 420, 420)}">${tile(X, el, 420, `${id}t`)}</div><div class="halo" id="${id}h" style="${at(CX, STAGE.cy - 120, 620, 620)}"></div>`;
+    html += `<div class="halo" id="${id}h" style="${at(CX, STAGE.cy - 120, 620, 620)}"></div><div class="hold" style="${at(CX, STAGE.cy - 120, 440, 440)}">${tile(X, el, 440, `${id}t`)}</div>`;
   }
-  if (sc.wrong) html += `<div class="wrong" id="${id}x" style="top:${STAGE.top + 470}px"><span>${esc(num(X.page, plain(sc.wrong)))}</span><i></i></div>`;
+  if (sc.wrong) html += `<div class="wrong" id="${id}x" style="top:${STAGE.top + 455}px"><span>${esc(num(X.page, plain(sc.wrong)))}<i></i></span></div>`;
   html += `<h1 class="hk" id="${id}k" style="top:${hasNum ? STAGE.top + 360 : STAGE.top + 560}px;font-size:${f.fs}px">${rich(X, text)}</h1>`;
   // frame 0 is the thumbnail: everything is already there; motion starts right after
-  tl.push(`tl.fromTo("#${id} .acc",{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%",duration:.4,ease:"power2.inOut"},${r3(S + 0.45)});`,
+  tl.push(`tl.fromTo("#${id} .acc",{scale:1},{scale:1.08,duration:.22,yoyo:true,repeat:1,ease:"power2.out"},${r3(S + 0.45)});`,
     `tl.fromTo("#${id}k",{scale:1.04},{scale:1,duration:1.2,ease:"power2.out"},${r3(S)});`);
   if (hasNum) tl.push(`tl.fromTo("#${id}g",{scale:1.08},{scale:1,duration:.6,ease:"back.out(2)"},${r3(S)});`);
   else tl.push(shine(`#${id}t`, S + 0.3), float(`#${id}t`, S + 0.2, D), `tl.fromTo("#${id}h",{scale:.7,opacity:.0},{scale:1.1,opacity:.55,duration:1.2,ease:"power2.out"},${r3(S)});`);
@@ -185,7 +185,7 @@ SC.logos = (sc, X, S, D) => {
 
 // A -> B: two things joined by a line that draws itself, a packet travels across (connect, send, integrate)
 SC.connect = (sc, X, S, D) => {
-  const id = X.id, size = 300, y = STAGE.cy - 60, xa = 230, xb = W - 230;
+  const id = X.id, size = 330, y = STAGE.cy - 60, xa = 235, xb = W - 235;
   const elA = sc.from || sc.left || {}, elB = sc.to || sc.right || {};
   let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/><path class="ln" id="${id}p" pathLength="1" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/></svg>`;
   html += `<div class="hold" style="${at(xa, y, size, size)}">${tile(X, elA, size, `${id}a`)}</div><div class="hold" style="${at(xb, y, size, size)}">${tile(X, elB, size, `${id}b`)}</div>`;
@@ -266,7 +266,7 @@ SC.chart = (sc, X, S, D) => {
   if (sc.type === "bars") { vals = [sc.before?.value, sc.after?.value].map(Number); labels = [sc.before?.label, sc.after?.label]; hi = 1; }
   else { vals = (sc.values || []).slice(0, 6).map(Number); labels = (sc.labels || []).slice(0, 6); hi = Number.isInteger(sc.highlight) ? sc.highlight : vals.length - 1; }
   if (!vals.length || vals.some((v) => !Number.isFinite(v))) return SC.points({ items: labels }, X, S, D);
-  const top = STAGE.top + 170, base = STAGE.bot - 110, ph = base - top, n = vals.length, gap = n <= 3 ? 80 : 36;
+  const top = STAGE.top + 250, base = STAGE.bot - 190, ph = base - top, n = vals.length, gap = n <= 3 ? 80 : 36;
   const bw = Math.min(220, (W - 2 * SIDE - gap * (n - 1)) / n), x0 = CX - (bw * n + gap * (n - 1)) / 2, mx = Math.max(...vals.map(Math.abs), 1e-9);
   let html = `<div class="axis" style="top:${base}px"></div>`;
   if (sc.icon || sc.brand) html += `<div class="hold" style="${at(SIDE + 70, STAGE.top + 60, 130, 130)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon }, 130, `${id}i`)}</div>`;
@@ -286,9 +286,7 @@ SC.chart = (sc, X, S, D) => {
   const tHi = ts[n - 1] + 0.6;
   tl.push(`tl.to("#${id} .bar:not(.hi)",{opacity:.35,duration:.3},${r3(tHi)});`);
   if (sc.note) {
-    const hx = x0 + hi * (bw + gap) + bw / 2, hy = base - Math.round((Math.abs(vals[hi]) / mx) * ph) - 110;
-    const nx = Math.min(W - SIDE - 260, Math.max(SIDE + 260, hx - 120));
-    html += `<div class="note" id="${id}n" style="left:${Math.round(nx - 260)}px;top:${Math.max(STAGE.top + 110, hy - 150)}px;width:520px">${esc(num(X.page, plain(sc.note)))}</div>`;
+    html += `<div class="note" id="${id}n" style="left:${CX - 300}px;top:${base + 100}px;width:600px">${esc(num(X.page, plain(sc.note)))}</div>`;
     tl.push(enter(X, `#${id}n`, tHi + 0.1, 0.4));
   }
   return { html, tl, sfx };
@@ -302,7 +300,7 @@ SC.flow = (sc, X, S, D) => {
   let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
   const ts = beats(S, D, n, 0.25, 0.5), tl = [], sfx = [];
   items.forEach((it, k) => {
-    const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 60, 44);
+    const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 68, 46);
     html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
     html += `<div class="step" id="${id}s${k}" style="left:${nx + isz / 2 + 40}px;top:${Math.round(y - f.h / 2)}px;width:${W - SIDE - (nx + isz / 2 + 40)}px;font-size:${f.fs}px"><em>${num(X.page, k + 1)}</em> ${esc(num(X.page, plain(it.text)))}</div>`;
     tl.push(enter(X, `#${id}t${k}`, ts[k], 0.45), `tl.fromTo("#${id}s${k}",{opacity:0,x:-40},{opacity:1,x:0,duration:.4,ease:"expo.out"},${r3(ts[k] + 0.08)});`);
@@ -347,7 +345,7 @@ SC.chat = (sc, X, S, D) => {
   const app = A.element(sc.app ? { brand: sc.app } : { icon: "robot" });
   const answers = (sc.answer || sc.lines || sc.items || []).slice(0, 3).map(plain);
   const q = plain(sc.question || sc.prompt || sc.title || "");
-  let html = `<div class="phone" id="${id}f" style="${at(CX, y, pw, phh)}"><div class="bar"><span class="ai">${app.svg}</span><b>${esc(sc.app || "AI")}</b></div><div class="msgs">`;
+  let html = `<div class="phone" id="${id}f" style="${at(CX, y, pw, phh)}"><div class="pbar"><span class="ai">${app.svg}</span><b>${esc(sc.app || "AI")}</b></div><div class="msgs">`;
   if (q) html += `<div class="bub me" id="${id}q"><span class="typed" data-full="${esc(num(X.page, q))}"></span></div>`;
   answers.forEach((a, k) => { html += `<div class="bub ai2" id="${id}a${k}">${esc(num(X.page, a))}</div>`; });
   html += `</div></div>`;
@@ -376,13 +374,13 @@ SC.myth = (sc, X, S, D) => {
 
 SC.end = (sc, X, S, D) => {
   const id = X.id, cue = sc.cue || sc.text || "", f = fit(X, cue, W - 2 * SIDE, 3, 92, 56);
-  const html = `<div class="hold" style="${at(CX, STAGE.top + 200, 300, 300)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || "outbox-tray" }, 300, `${id}t`)}</div>` +
+  const html = `<div class="hold" style="${at(CX, STAGE.top + 200, 300, 300)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || (/follow|ফলো/i.test(cue) ? "bell" : /save|সেভ/i.test(cue) ? "bookmark" : /comment|কমেন্ট/i.test(cue) ? "speech-balloon" : "outbox-tray") }, 300, `${id}t`)}</div>` +
     `<h2 class="cue" id="${id}q" style="top:${STAGE.top + 400}px;font-size:${f.fs}px">${rich(X, cue)}</h2>` +
     (X.handle ? `<div class="handle" id="${id}h" style="top:${STAGE.top + 420 + f.h + 50}px">${esc(X.handle)}</div>` : "");
   return {
     html,
     tl: [enter(X, `#${id}t`, S + 0.05, 0.5), shine(`#${id}t`, S + 0.5), `tl.fromTo("#${id}q",{opacity:0,y:50},{opacity:1,y:0,duration:.5,ease:"expo.out"},${r3(S + 0.25)});`,
-      `tl.fromTo("#${id} .acc",{backgroundSize:"0% 100%"},{backgroundSize:"100% 100%",duration:.4},${r3(S + 0.7)});`, X.handle ? enter(X, `#${id}h`, S + 0.6, 0.4) : ""],
+      `tl.fromTo("#${id} .acc",{backgroundSize:"0% 100%",color:${J(X.P.fg)}},{backgroundSize:"100% 100%",color:${J(X.P.onA)},duration:.4},${r3(S + 0.7)});`, X.handle ? enter(X, `#${id}h`, S + 0.6, 0.4) : ""],
     sfx: [{ name: "pop", at: S + 0.05, vol: 0.3 }],
     noCaps: true,
   };
@@ -429,7 +427,7 @@ function build(spec, dir, opts = {}) {
   const page = spec.page === "BN" ? "BN" : "EN";
   const st = pickStyle(spec.seed, spec.avoid || [], spec.style || {});
   const P = PALETTES[st.pal], F = FONTS[page][st.font % FONTS[page].length];
-  const X0 = { page, F, tile: TILES[st.tile], entry: ENTRY[st.entry], handle: spec.handle };
+  const X0 = { page, F, P, tile: TILES[st.tile], entry: ENTRY[st.entry], handle: spec.handle };
   const scenes = spec.scenes || [];
   const starts = [];
   let t = 0;
@@ -533,7 +531,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .acc{background:linear-gradient(var(--a),var(--a)) no-repeat 0 0/100% 100%;color:var(--onA);padding:0 .14em;border-radius:.14em}
 .giant{position:absolute;left:0;width:${W}px;text-align:center;font-size:260px;line-height:1;color:var(--a);letter-spacing:-0.03em;white-space:nowrap}
 .wrong{position:absolute;left:0;width:${W}px;text-align:center;font-size:60px;color:var(--dim)}.wrong span{position:relative;display:inline-block}
-.wrong i{position:absolute;left:30%;right:30%;top:52%;height:8px;background:var(--bad);transform-origin:0 50%}
+.wrong i{position:absolute;left:-6%;right:-6%;top:50%;height:8px;border-radius:4px;background:var(--bad);transform-origin:0 50%}
 .plot{position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:visible}
 .dash{fill:none;stroke:var(--edge);stroke-width:8;stroke-dasharray:4 18;stroke-linecap:round}
 .ln{fill:none;stroke:var(--a);stroke-width:10;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
@@ -555,9 +553,9 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .okb{top:-30px;right:-30px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
 .vs{position:absolute;left:${CX - 70}px;width:140px;height:140px;border-radius:50%;background:var(--a);color:var(--onA);font-size:56px;line-height:140px;text-align:center;z-index:2}
 .phone{position:absolute;border-radius:70px;padding:26px;background:${L ? "#111" : "#000"};box-shadow:0 40px 90px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.12) inset;overflow:hidden}
-.phone .bar{display:flex;align-items:center;gap:18px;height:110px;padding:0 30px;border-radius:44px 44px 0 0;background:#1A1C22;color:#fff;font-size:40px}
+.phone .pbar{display:flex;align-items:center;gap:18px;height:110px;padding:0 30px;border-radius:44px 44px 0 0;background:#1A1C22;color:#fff;font-size:40px}
 .phone .ai{width:64px;height:64px;display:inline-flex;padding:6px;border-radius:16px;background:#fff}.phone .ai svg{width:100%;height:100%}
-.msgs{display:flex;flex-direction:column;gap:22px;padding:30px;height:calc(100% - 110px);background:#F4F5F8;border-radius:0 0 44px 44px}
+.msgs{display:flex;flex-direction:column;gap:22px;padding:30px;height:calc(100% - 110px);overflow:hidden;background:#F4F5F8;border-radius:0 0 44px 44px}
 .bub{max-width:86%;padding:22px 28px;border-radius:30px;font-size:38px;line-height:1.3;font-weight:600}.bub.me{align-self:flex-end;background:var(--a);color:var(--onA);min-height:80px}.bub.ai2{align-self:flex-start;background:#fff;color:#15171C;box-shadow:0 6px 16px rgba(0,0,0,.06)}
 .mcard{position:absolute;display:flex;align-items:center;gap:30px;padding:40px 44px;border-radius:36px;line-height:${F.lh};${tileCss.card}}.mcard.bad{color:var(--dim)}.mcard .stamp{top:-30px;right:-20px}
 .handle{position:absolute;left:0;width:${W}px;text-align:center;font-size:48px;color:var(--a)}

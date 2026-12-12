@@ -9,7 +9,7 @@ on:
     paths: ['hf/**', 'reelhf.js', 'server.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -25,6 +25,25 @@ jobs:
         run: |
           mkdir -p out
           docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples.js /out
+      - name: Contact sheets (one frame every 1.5 s)
+        if: always()
+        run: |
+          for f in out/*.mp4; do
+            docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/$(basename "$f")" -vf "fps=2/3,scale=270:-1,tile=6x3" -frames:v 1 "/out/$(basename "$f" .mp4)_sheet.png"
+          done
+      - name: Save results to the v9-samples branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan v9-samples-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* .
+          git add -A
+          git commit -qm "Sample reels from ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:v9-samples
       - uses: actions/upload-artifact@v4
         if: always()
         with:

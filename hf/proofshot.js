@@ -41,6 +41,8 @@ async function pageShot(browser, url, find, { dark = false, width = 430, height 
     await new Promise((r) => setTimeout(r, 2500));
     // cookie and sign-up layers are not part of the page's content
     await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true]{display:none!important}" });
+    // GitHub: the signed-out site header and banners are not part of the repo page
+    if (/(^|\.)github\.com$/.test(new URL(url).hostname)) await pg.addStyleTag({ content: "header.HeaderMktg,.js-header-wrapper,#js-flash-container,.flash-full,.js-notice,.signup-prompt-bg{display:none!important}" });
     // "@og": the page's own summary line (a GitHub repo's About text)
     if (find === "@og") find = await pg.evaluate(() => ((document.querySelector('meta[property="og:description"]') || {}).content || "").replace(/\s+-\s+\S+\/\S+$/, "").split(/(?<=\.)\s/)[0]);
     const counts = await pg.evaluate(() => ({ stars: (document.querySelector("#repo-stars-counter-star") || {}).title || null, forks: (document.querySelector("#repo-network-counter") || {}).title || null }));

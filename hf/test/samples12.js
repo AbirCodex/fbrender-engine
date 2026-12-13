@@ -13,7 +13,7 @@ const repo = withCaps({
   page: "EN", template: "v10", seed: 51, handle: "@adcodelab",
   scenes: [
     { type: "hook", sec: 2.6, brand: "github", text: "Build iPhone apps [without a Mac]" },
-    { type: "proof", sec: 7.2, kind: "repo", repo: "xtool-org/xtool" },
+    { type: "proof", sec: 8.2, kind: "repo", repo: "xtool-org/xtool" },
     { type: "logos", sec: 3.6, brands: [{ icon: "penguin", text: "Linux" }, { brand: "microsoft", text: "Windows" }, { brand: "apple", text: "macOS" }], label: "Works on all three" },
     { type: "terminal", sec: 6, title: "xtool", lines: [{ cmd: "xtool setup", note: "get this machine ready for iOS" }, { cmd: "xtool new", note: "start a SwiftPM project" }, { cmd: "xtool dev", note: "build it and launch it" }] },
     { type: "compare", sec: 4.5, left: { label: "Xcode", brand: "apple", text: "Needs a Mac" }, right: { label: "xtool", icon: "hammer-and-wrench", text: "Linux, Windows or macOS" } },
@@ -27,7 +27,7 @@ const page = withCaps({
   page: "BN", template: "v10", seed: 64, handle: "@adcodelab",
   scenes: [
     { type: "hook", sec: 2.6, brand: "google ads", text: "Search অ্যাডে [১৫টা হেডলাইন] দিন" },
-    { type: "proof", sec: 7.4, url: "https://support.google.com/google-ads/answer/7684791?hl=en", find: "you can provide up to 15 headlines and 4 descriptions" },
+    { type: "proof", sec: 7.8, url: "https://support.google.com/google-ads/answer/7684791?hl=en", find: "you can provide up to 15 headlines and 4 descriptions" },
     { type: "counter", sec: 3.4, value: 15, icon: "pencil", label: "হেডলাইন, প্রতিটা ৩০ অক্ষরের মধ্যে" },
     { type: "flow", sec: 5.5, items: [{ icon: "pencil", text: "আপনি ১৫টা হেডলাইন লেখেন" }, { brand: "google ads", text: "Google মিলিয়ে অনেক কম্বিনেশন বানায়" }, { icon: "trophy", text: "সময়ের সাথে সেরাটা শিখে নেয়" }] },
     { type: "myth", sec: 4, wrong: "হেডলাইন যত কম, তত ভালো", right: "বেশি হেডলাইন দিলে Google বেশি কম্বিনেশন টেস্ট করতে পারে" },

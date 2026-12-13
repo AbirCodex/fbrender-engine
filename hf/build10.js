@@ -408,7 +408,7 @@ SC.proof = (sc, X, S, D) => {
     <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
   if (sh.detail) html += `<img class="pdet" id="${id}d" src="data:image/png;base64,${sh.detail.buf.toString("base64")}" style="left:0;top:${Math.round(sh.detail.y * k)}px;width:${fw}px;height:${Math.round(sh.detail.h * k)}px">`;
   if (B) {
-    html += `<div class="pspot" id="${id}s" style="left:${Math.round(B.x - 14)}px;top:${Math.round(B.y - 10)}px;width:${Math.round(B.w + 28)}px;height:${Math.round(B.h + 20)}px"></div>`;
+    html += `<div class="pspot ${X.P.light ? "lt" : "dk"}" id="${id}s" style="left:${Math.round(B.x - 14)}px;top:${Math.round(B.y - 10)}px;width:${Math.round(B.w + 28)}px;height:${Math.round(B.h + 20)}px"></div>`;
     lines.forEach((l, j) => { html += `<div class="pfill ${X.P.light ? "lt" : "dk"}" id="${id}f${j}" style="left:${Math.round(l.x - 4)}px;top:${Math.round(l.y - 2)}px;width:${Math.round(l.w + 8)}px;height:${Math.round(l.h + 4)}px"></div>`; });
   }
   html += `</div><i class="pthumb" id="${id}b" style="height:${Math.max(60, Math.round((wh * wh) / ih))}px"></i></div><i class="psheen" id="${id}h"></i></div>`;
@@ -436,7 +436,7 @@ SC.proof = (sc, X, S, D) => {
   const Z = sc.zoom || Math.max(1.6, Math.min(2.8, 86 / lh));
   const span = (l) => {
     if (l.w * Z <= fw * 0.84) return [l.x + l.w / 2, l.x + l.w / 2];
-    return [l.x + (fw * 0.42) / Z, l.x + l.w - (fw * 0.42) / Z];
+    return [l.x + (fw * 0.4) / Z, l.x + l.w - (fw * 0.4) / Z];
   };
   const zd = 0.8, first = span(lines[0] || B);
   tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(first[0], (lines[0] || B).y + (lines[0] || B).h / 2, Z))},duration:${zd},ease:"expo.inOut"},${r3(t)});`);
@@ -444,9 +444,12 @@ SC.proof = (sc, X, S, D) => {
   tl.push(`tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.45,ease:"power2.out"},${r3(t + zd * 0.6)});`);
   sfx.push({ name: "whoosh", at: t, vol: 0.16 });
   t += zd;
-  // 3 read along: camera follows each line while the highlighter sweeps it
+  // 3 read along: camera follows each line while the highlighter sweeps it; the sweeps share the time left
+  // before the quote card, which keeps at least 2.4 s on screen
+  const want = lines.map((l) => Math.max(0.5, Math.min(1.1, 0.3 + (l.w / fw) * 0.9)));
+  const room = Math.max(0.5 * lines.length, S + D - 2.4 - t - 0.3 * (lines.length - 1)), fac = Math.min(1, room / want.reduce((x, y) => x + y, 0));
   lines.forEach((l, j) => {
-    const [c0, c1] = span(l), cy = l.y + l.h / 2, sw = r3(Math.max(0.55, Math.min(1.3, 0.3 + (l.w / fw) * 1.0)));
+    const [c0, c1] = span(l), cy = l.y + l.h / 2, sw = r3(Math.max(0.4, want[j] * fac));
     if (j > 0) { tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(c0, cy, Z))},duration:.3,ease:"power2.inOut"},${r3(t)});`); t += 0.3; }
     tl.push(`tl.fromTo("#${id}f${j}",{scaleX:0},{scaleX:1,duration:${sw},ease:"power1.inOut"},${r3(t)});`);
     if (c1 !== c0) tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(c1, cy, Z))},duration:${sw},ease:"power1.inOut"},${r3(t)});`);
@@ -457,8 +460,10 @@ SC.proof = (sc, X, S, D) => {
   const tl4 = t + 0.15, quote = plain(String(sc.quote || sh.text || "")).replace(/^./, (c) => c.toUpperCase());
   if (quote && S + D - tl4 > 1.2) {
     const f = fit(X, quote, fw - 150, 3, 62, 42), chH = Math.round(f.h + 120), cy0 = wy + bar + wh - 36 - chH;
-    const words = quote.split(/\s+/).map((w, j) => `<span class="qw${/\d/.test(w) ? " qn" : ""}" id="${id}q${j}">${esc(num(X.page, w))}</span>`).join(" ");
-    html += `<div class="pquote" id="${id}c" style="left:${wx + 36}px;top:${cy0}px;width:${fw - 72}px;height:${chH}px"><em>${A.ui("lock-simple-fill")}${esc(sh.host)}</em><p style="font-size:${f.fs}px">“${words}”</p></div>`;
+    // the page's own words, as written there (no digit conversion); quote marks ride on the first and last word
+    const qa = quote.split(/\s+/), words = qa.map((w, j) => `<span class="qw${/\d/.test(w) ? " qn" : ""}" id="${id}q${j}">${j === 0 ? "“" : ""}${esc(w)}${j === qa.length - 1 ? "”" : ""}</span>`).join(" ");
+    html += `<div class="pquote" id="${id}c" style="left:${wx + 36}px;top:${cy0}px;width:${fw - 72}px;height:${chH}px"><em>${A.ui("lock-simple-fill")}${esc(sh.host)}</em><p style="font-size:${f.fs}px">${words}</p></div>`;
+    X._qTop = cy0;
     const back = Math.max(1.25, Z * 0.72), bc = cam(B.x + B.w / 2, B.y + B.h / 2, back);
     bc.y = r3(clampY(bc.y - (chH * 0.45), back));
     tl.push(`tl.to("#${id}z",{...${JSON.stringify(bc)},duration:.7,ease:"power3.inOut"},${r3(tl4)});`,
@@ -470,7 +475,9 @@ SC.proof = (sc, X, S, D) => {
   if (d.stars != null) {
     const kv = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(n));
     const chip = (n, icon, cls, lbl, j) => `<span class="pchip" id="${id}c${j + 1}"><i class="${cls}">${A.ui(icon)}</i><span class="pnum"><b class="odo" id="${id}n${j + 1}" data-to="${kv(n)}">${kv(n)}</b><em>${esc(lbl)}</em></span><u class="pulse" id="${id}p${j + 1}"></u></span>`;
-    html += `<div class="pchips" style="left:${wx + 36}px;top:${wy + bar + 30}px">${chip(d.stars, "star-fill", "pst", X.page === "BN" ? "স্টার" : "stars", 0)}${d.forks != null ? chip(d.forks, "git-fork-bold", "pfk", X.page === "BN" ? "ফর্ক" : "forks", 1) : ""}</div>`;
+    // on the quote card's top edge, right side (or the window's bottom when there is no card)
+    const chipTop = X._qTop ? X._qTop - 62 : wy + bar + wh - 130;
+    html += `<div class="pchips" style="right:${W - (wx + fw - 36)}px;top:${chipTop}px">${chip(d.stars, "star-fill", "pst", X.page === "BN" ? "স্টার" : "stars", 0)}${d.forks != null ? chip(d.forks, "git-fork-bold", "pfk", X.page === "BN" ? "ফর্ক" : "forks", 1) : ""}</div>`;
     const tc = Math.min(tl4 + 0.5, S + D - 1.6);
     [1, 2].forEach((j) => {
       if (j === 2 && d.forks == null) return;
@@ -669,6 +676,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .pview{position:relative;overflow:hidden}.pzoom{position:absolute;left:0}.pzoom img{display:block}
 .psheen{position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);pointer-events:none}
 .pspot{position:absolute;border-radius:16px;border:4px solid var(--a);box-shadow:0 0 0 4000px rgba(0,0,0,.34),0 0 36px color-mix(in srgb,var(--a) 65%,transparent),inset 0 0 0 2px rgba(255,255,255,.25)}
+.pspot.lt{box-shadow:0 0 0 4000px rgba(20,24,40,.2),0 0 36px color-mix(in srgb,var(--a) 55%,transparent)}.pspot.dk{box-shadow:0 0 0 4000px rgba(0,0,0,.5),0 0 36px color-mix(in srgb,var(--a) 65%,transparent)}
 .pfill{position:absolute;border-radius:8px;transform-origin:0 50%;background:color-mix(in srgb,var(--a) 34%,transparent)}.pfill.lt{mix-blend-mode:multiply}.pfill.dk{mix-blend-mode:screen;background:color-mix(in srgb,var(--a) 26%,transparent)}
 .pmark{position:absolute;height:8px;border-radius:6px;background:var(--a);transform-origin:0 50%;box-shadow:0 0 18px var(--a)}
 .pdet{position:absolute;display:block;opacity:0}
@@ -680,7 +688,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .tbar{height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#161B22;border-bottom:2px solid #30363d}.tbar i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.tbar i:nth-child(2){background:#FEBC2E}.tbar i:nth-child(3){background:#28C840}.tbar span{margin-left:18px;color:#8B949E;font:600 26px/1 ui-monospace,"JetBrains Mono",monospace}
 .trow{position:absolute;left:44px;right:44px}.tcmd{font:700 50px/1.2 "JetBrains Mono",ui-monospace,monospace;color:#E6EDF3;white-space:nowrap}.tcmd b{color:#3FB950}
 .tcur{display:inline-block;width:26px;height:52px;margin-left:6px;vertical-align:-8px;background:var(--a);opacity:0}.tnote{margin-top:12px;font:600 32px/1.25 "JetBrains Mono",ui-monospace,monospace;color:#8B949E}
-.pchips{position:absolute;display:flex;gap:20px;z-index:5}
+.pchips{position:absolute;display:flex;gap:20px;z-index:7}
 .pchip{position:relative;display:flex;align-items:center;gap:16px;padding:16px 28px 16px 18px;border-radius:28px;border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--a),color-mix(in srgb,var(--b) 70%,transparent) 60%,transparent) border-box;box-shadow:0 30px 50px -22px rgba(0,0,0,.6)}
 .pchip>i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}.pchip svg{width:40px;height:40px}.pst{color:#F5B301}.pfk{color:var(--a)}
 .pnum{display:flex;flex-direction:column;gap:6px}.pnum b{font-size:58px;font-weight:800;line-height:1;color:var(--fg);letter-spacing:-.01em}.pnum em{font-style:normal;font-size:24px;font-weight:600;color:var(--dim);line-height:1}

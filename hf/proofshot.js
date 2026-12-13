@@ -49,23 +49,31 @@ async function pageShot(browser, url, find, { dark = false, width = 390, view = 
     if (find === "@og") find = await pg.evaluate(() => ((document.querySelector('meta[property="og:description"]') || {}).content || "").replace(/\s+-\s+\S+\/\S+$/, "").split(/(?<=\.)\s/)[0]);
     const counts = await pg.evaluate(() => ({ stars: (document.querySelector("#repo-stars-counter-star") || {}).title || null, forks: (document.querySelector("#repo-network-counter") || {}).title || null }));
     const locate = (want) => pg.evaluate((want) => {
-      const norm = (x) => String(x || "").replace(/\s+/g, " ").toLowerCase();
-      const w = norm(want).trim();
-      if (!w) return null;
+      // raw page text, lower case, same length as the nodes (so offsets map back exactly); the wanted words may sit
+      // across any run of whitespace
+      const ws = String(want || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (!ws.length) return null;
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const nodes = []; let all = "";
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
         if (!el || !el.offsetParent) continue;
-        nodes.push({ n, at: all.length }); all += norm(n.nodeValue);
+        nodes.push({ n, at: all.length }); all += n.nodeValue.toLowerCase();
       }
-      const i = all.indexOf(w);
-      if (i < 0) return null;
-      const pos = (k) => { let j = nodes.length - 1; while (j > 0 && nodes[j].at > k) j--; return { node: nodes[j].n, off: Math.min(k - nodes[j].at, nodes[j].n.nodeValue.length) }; };
-      const a = pos(i), b = pos(i + w.length);
-      const r = document.createRange();
-      try { r.setStart(a.node, a.off); r.setEnd(b.node, b.off); } catch (e) { return null; }
-      const rs = [...r.getClientRects()].filter((q) => q.width > 2 && q.height > 2);
+      const re = new RegExp(ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+      const m = re.exec(all);
+      if (!m) return null;
+      const i = m.index, len = m[0].length;
+      const pos = (k, end) => { let j = nodes.length - 1; while (j > 0 && (end ? nodes[j].at >= k : nodes[j].at > k)) j--; return { node: nodes[j].n, off: Math.min(k - nodes[j].at, nodes[j].n.nodeValue.length) }; };
+      const a = pos(i, false), b = pos(i + len, true);
+      // rects from the text nodes only (a range across elements would also return whole element boxes)
+      const rs = [];
+      const ia = nodes.findIndex((x) => x.n === a.node), ib = nodes.findIndex((x) => x.n === b.node);
+      for (let j = ia; j <= ib && j >= 0; j++) {
+        const nd = nodes[j].n, r = document.createRange();
+        try { r.setStart(nd, j === ia ? a.off : 0); r.setEnd(nd, j === ib ? b.off : nd.nodeValue.length); } catch (e) { continue; }
+        for (const q of r.getClientRects()) if (q.width > 2 && q.height > 2) rs.push(q);
+      }
       if (!rs.length) return null;
       // merge rects that sit on the same visual line
       const lines = [];

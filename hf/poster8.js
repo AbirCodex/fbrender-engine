@@ -208,8 +208,8 @@ function highlightCss(hl, F, theme, onA) {
     return base + `color:transparent;background:linear-gradient(100deg,${a},${a2});-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 .32em color-mix(in srgb,${a} ${D ? 45 : 22}%,transparent))}`;
   }
   // marker: a hand-made brush stroke behind the lower half of the words
-  const br = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M8 18 C 70 9, 200 4, 392 12 C 396 24, 394 40, 390 50 C 260 57, 120 58, 12 54 C 5 44, 4 28, 8 18 Z" fill="${a}" fill-opacity="${D ? 0.42 : 0.3}"/><path d="M14 46 C 140 50, 280 49, 386 44" fill="none" stroke="${a}" stroke-opacity="${D ? 0.5 : 0.35}" stroke-width="3"/></svg>`);
-  return base + `color:${t.fg};background:${br} no-repeat 0 92%/100% .56em;padding:0 .08em;margin:0 -.04em}`;
+  const br = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M8 18 C 70 9, 200 4, 392 12 C 396 24, 394 40, 390 50 C 260 57, 120 58, 12 54 C 5 44, 4 28, 8 18 Z" fill="${a}" fill-opacity="${D ? 0.26 : 0.3}"/><path d="M14 50 C 140 54, 280 53, 386 48" fill="none" stroke="${a}" stroke-opacity="${D ? 0.95 : 0.45}" stroke-width="${D ? 5 : 3}"/></svg>`);
+  return base + `color:${t.fg};background:${br} no-repeat 0 ${D ? "60%/100% .98em" : "92%/100% .56em"};padding:0 .1em;margin:0 -.04em}`;
 }
 
 function html(spec, s, idx, opts) {
@@ -294,7 +294,7 @@ ${highlightCss(opts.hl, F, theme, onA)}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:22px;padding-bottom:0}
 .bar b{flex:0 0 auto;width:100%;border-radius:30px 30px 6px 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 20%,transparent),color-mix(in srgb,var(--fg) 7%,transparent));border:2px solid var(--edge);border-bottom:0}
 .bar.hi b{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 92%,#fff),var(--a) 30%,color-mix(in srgb,var(--a) 50%,var(--bg)));border:0;box-shadow:0 30px 90px -20px color-mix(in srgb,var(--a) 75%,transparent)}
-.bar.hi b::after{content:"";position:absolute;left:12%;top:16px;width:18%;bottom:24px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0))}
+.bar.hi b::after{content:"";position:absolute;left:9%;top:14px;width:7%;height:55%;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0))}
 .bar em{font:800 ${SMALL + 18}px/1 ${F.big};font-style:normal;letter-spacing:-.02em;color:var(--mute)}.bar.hi em{color:var(--at);padding:18px 26px;border-radius:24px}
 .bar i{font:600 ${SMALL}px/1 ${F.small};font-style:normal;color:var(--mute)}
 .delta{position:absolute;right:12px;top:-10px;padding:22px 30px;border-radius:26px;font:800 ${SMALL + 18}px/1 ${F.big};color:var(--at)}
@@ -306,7 +306,7 @@ ${highlightCss(opts.hl, F, theme, onA)}
 .bad .mk{background:color-mix(in srgb,#E5484D 16%,transparent);color:#E5484D;box-shadow:0 0 0 16px color-mix(in srgb,#E5484D 7%,transparent)}
 .bad p{color:var(--mute)}
 .good{border-color:color-mix(in srgb,var(--a) 60%,transparent)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--a) ${D ? 16 : 10}%,transparent),transparent 70%),var(--glass)!important}
-.good::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,var(--a),var(--a2))}
+.good::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(90deg,transparent,var(--a) 30%,color-mix(in srgb,var(--a) 60%,#fff) 70%,transparent)}
 .good .mk{background:linear-gradient(160deg,color-mix(in srgb,var(--a) 80%,#fff),var(--a));color:${onA};box-shadow:0 0 0 16px color-mix(in srgb,var(--a) 16%,transparent),0 30px 60px -20px color-mix(in srgb,var(--a) 80%,transparent)}
 /* album step */
 .step{display:flex;align-items:center;justify-content:space-between}
@@ -363,7 +363,7 @@ async function render(spec, outBase, opts = {}) {
   if (errs.length) throw new Error("poster8 rules: " + errs.join("; "));
   const page = spec.page === "BN" ? "BN" : "EN";
   const theme = pickTheme(page, opts.seed, opts.avoid || []);
-  const bg = pickStyle(BGS, opts.seed, opts.avoidBg || []);
+  const bg = pickStyle(BGS, opts.seed, opts.avoidBg || [], (v) => v !== "beam" || theme.t.dark);
   const hl = pickStyle(FAMILY[page].hl, opts.seed, opts.avoidHl || [], (v) => (v === "serif" ? !!FAMILY[page].accent && theme.accentText : v === "glow" ? theme.glowOk : true));
   // zero-template rule: alternate title-first / graphic-first on simple slides, never the same as the last post
   const flip = opts.lastFlip === undefined ? (Number(opts.seed) || 0) % 2 === 1 : !opts.lastFlip;

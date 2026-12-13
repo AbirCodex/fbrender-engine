@@ -58,15 +58,17 @@ async function shot(browser, repo, { dark = true, width = 1280, height = 660 } =
     await pg.setUserAgent(UA);
     await pg.setViewport({ width, height: 1100, deviceScaleFactor: 2 });
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
-    await pg.goto(`https://github.com/${p.owner}/${p.name}`, { waitUntil: "networkidle2", timeout: 45000 });
-    await pg.waitForSelector("#repository-container-header", { timeout: 20000 });
+    await pg.goto(`https://github.com/${p.owner}/${p.name}`, { waitUntil: "domcontentloaded", timeout: 45000 });
+    // GitHub changes its markup from time to time: accept any of the known repo-header anchors
+    await pg.waitForFunction(() => !!(document.querySelector("#repository-container-header,[itemprop=name],strong.mr-2 a,#repo-title-component,main h1,main")), { timeout: 20000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 2500));
     // the signed-out site header, banners and pop-ups are not part of the repo page
     await pg.addStyleTag({ content: "header.HeaderMktg,.js-header-wrapper,#js-flash-container,.flash-full,.js-notice,.signup-prompt-bg,[data-testid=cookie-consent],.cookie-consent-banner{display:none!important}" });
     await new Promise((r) => setTimeout(r, 400));
     const geo = await pg.evaluate(() => {
       const box = (...qs) => { for (const q of qs) { const e = document.querySelector(q); if (e) { const r = e.getBoundingClientRect(); if (r.width && r.height) return { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }; } } return null; };
       return {
-        head: box("#repository-container-header"),
+        head: box("#repository-container-header", "#repo-title-component", "[itemprop=name]", "main"),
         stars: box("#repo-stars-counter-star", ".js-social-count"),
         about: box(".Layout-sidebar .BorderGrid-cell p.f4", ".Layout-sidebar p.f4", ".Layout-sidebar .BorderGrid-cell p"),
       };
@@ -78,6 +80,13 @@ async function shot(browser, repo, { dark = true, width = 1280, height = 660 } =
     const inside = (b) => b && b.y >= 0 && b.y + b.h <= height ? b : null;
     return { src: `data:image/png;base64,${Buffer.from(buf).toString("base64")}`, w: width, h: height, about: inside(rel(geo.about)), stars: inside(rel(geo.stars)) };
   } catch (e) {
+    if (process.env.SHOT_DEBUG) {
+      try {
+        const info = await pg.evaluate(() => ({ title: document.title, url: location.href, ids: [...document.querySelectorAll("[id]")].slice(0, 40).map((x) => x.id) }));
+        console.error("repo shot failed:", String(e.message || e), JSON.stringify(info));
+        await pg.screenshot({ path: `${process.env.SHOT_DEBUG}/shotdebug_${p.owner}_${p.name}.png` });
+      } catch {}
+    }
     return null;
   } finally { await pg.close().catch(() => {}); }
 }

@@ -22,7 +22,7 @@ jobs:
       - name: Render image samples
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/hf/poster8.js:/app/hf/poster8.js:ro" -v "$PWD/hf/repo.js:/app/hf/repo.js:ro" fbrender:test node hf/test/render_images8.js /out
+          docker run --rm -e SHOT_DEBUG=/out -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/hf/poster8.js:/app/hf/poster8.js:ro" -v "$PWD/hf/repo.js:/app/hf/repo.js:ro" fbrender:test node hf/test/render_images8.js /out
       - name: Contact sheets (each post's images side by side)
         if: always()
         run: |

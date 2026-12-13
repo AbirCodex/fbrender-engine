@@ -113,6 +113,8 @@ app.post("/render/card", async (req, res) => {
       }
     } else res.set("X-Poster8-Skip", String(m.skip).slice(0, 200));
   }
+  // the old card has no GitHub repo template: draw a T40 brief as a one-claim card named GitHub
+  if (props.template === "T40") { props.template = "T31"; props.eyebrow = props.eyebrow || "GitHub"; delete props.repo; }
   if (props.renderer === "poster7") {
     const errors = checkPoster7(props);
     if (errors.length) return res.status(422).json({ errors });

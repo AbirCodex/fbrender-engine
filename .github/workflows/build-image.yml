@@ -48,7 +48,7 @@ jobs:
                 console.log(name, JSON.stringify(rep[name]));
               }
               // the long-title brief must fall back to the old card; the others must come from poster8
-              const expectOld = ["en_long_T30"];
+              const expectOld = ["en_long_T30", "en_repo_long_T40"];
               for (const [k, v] of Object.entries(rep)) if ((v.renderer === "poster8") === expectOld.includes(k)) { bad++; console.log("unexpected renderer for", k); }
               fs.writeFileSync("out/report.json", JSON.stringify(rep, null, 2));
               process.exit(bad ? 1 : 0);

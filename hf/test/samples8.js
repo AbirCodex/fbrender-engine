@@ -1,42 +1,43 @@
-// Image rulebook v4 samples (Dec 13). Facts come from posts already published on the Pages, with their sources.
+// Image rulebook v5 samples (Dec 13). Facts come from posts already published on the Pages.
+// Owner's rule (Dec 13): the title alone must tell the whole post in one plain line; no source text on the image
+// (the source field stays here only as a note for the caption / first comment).
 module.exports = {
   en_news: {
     page: "EN", logo: "youtube", source: "Google blog, Dec 2026",
-    title: "Shoppers can now buy [inside YouTube ads]", tag: "New", ui: "checkout", button: "Buy",
+    title: "YouTube ads now have a [Buy button]", tag: "New in the US", ui: "checkout", button: "Buy",
   },
   en_stat: {
-    page: "EN", source: "Gupta Media via SugarNova, Dec 2024 to Jan 2025 Meta CPMs",
-    title: "January Meta ads got [cheaper]",
-    number: { prefix: "−", value: "24", suffix: "%" },
+    page: "EN", source: "Gupta Media via SugarNova, Dec 2024 to Jan 2025",
+    title: "Meta ad costs [drop 24%] in January",
     bars: [{ label: "Dec", value: 10.83, text: "$10.83" }, { label: "Jan", value: 8.27, text: "$8.27", hi: true }],
   },
   en_album: {
     page: "EN", source: "SugarNova, Dec 2026",
     slides: [
-      { title: "Fix [3 leaks] before you cut budget", icon: "budget", center: true },
-      { step: 1, title: "Exclude your [Black Friday buyers]", icon: "shopping-bags" },
-      { step: 2, title: "Merge ad sets that [starve for data]", icon: "target" },
-      { step: 3, title: "Pause [sale ads] when the sale ends", icon: "stop-sign" },
-      { title: "Which leak will you [fix first]?", icon: "idea", center: true },
+      { title: "Fix [3 Meta ad leaks] in January", icon: "money-bag", center: true },
+      { step: 1, title: "Exclude [Black Friday buyers] from new ads", icon: "shopping-bags" },
+      { step: 2, title: "Merge ad sets that [get few sales]", icon: "bullseye" },
+      { step: 3, title: "Turn off [sale ads] after the sale", icon: "stop-sign" },
+      { title: "Which leak will you [fix first]?", icon: "light-bulb", center: true },
     ],
   },
   bn_news: {
     page: "BN", logo: "youtube", source: "Google ব্লগ, ডিসেম্বর 2026",
-    title: "YouTube অ্যাডেই এখন [সরাসরি কেনা]", tag: "নতুন", ui: "checkout", button: "কিনুন",
+    title: "YouTube অ্যাড থেকেই এখন [প্রোডাক্ট কেনা যাবে]", tag: "নতুন", ui: "checkout", button: "কিনুন",
   },
   bn_vs: {
     page: "BN", source: "SugarNova, ডিসেম্বর 2026",
-    title: "জানুয়ারিতে বাজেট [সমান হারে কাটবেন না]",
-    vs: { bad: "সব কাটা", good: "লিক বন্ধ" },
+    title: "জানুয়ারিতে [Meta অ্যাড বাজেট] কীভাবে কমাবেন",
+    vs: { bad: "সব বন্ধ", good: "অপচয় বন্ধ" },
   },
   bn_album: {
     page: "BN", source: "Skaler, ডিসেম্বর 2026",
     slides: [
-      { title: "অ্যাড ব্রিফে [৩টা জিনিস] লাগবেই", icon: "idea", center: true },
-      { step: 1, title: "অডিয়েন্স [কেন সাড়া দেবে]", icon: "speech-balloon" },
-      { step: 2, title: "প্রথম লাইনের [হুবহু হুক]", icon: "target" },
-      { step: 3, title: "কখন বন্ধ করবেন, [কিল রুল]", icon: "stop-sign" },
-      { title: "আপনি কি [লিখিত ব্রিফ] দেন?", icon: "search", center: true },
+      { title: "Meta অ্যাড ব্রিফে [৩টা জিনিস] লাগবেই", icon: "light-bulb", center: true },
+      { step: 1, title: "কোন অডিয়েন্স [কেন কিনবে]", icon: "speech-balloon" },
+      { step: 2, title: "অ্যাডের [প্রথম লাইন] হুবহু লিখুন", icon: "bullseye" },
+      { step: 3, title: "কখন [অ্যাড বন্ধ] করবেন", icon: "stop-sign" },
+      { title: "আপনি কি [লিখিত ব্রিফ] দেন?", icon: "magnifying-glass-tilted-left", center: true },
     ],
   },
 };

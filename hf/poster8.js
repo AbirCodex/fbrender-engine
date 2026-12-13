@@ -210,7 +210,8 @@ function highlightCss(hl, F, theme, onA) {
   }
   // marker: a hand-made brush stroke behind the lower half of the words
   const br = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M8 18 C 70 9, 200 4, 392 12 C 396 24, 394 40, 390 50 C 260 57, 120 58, 12 54 C 5 44, 4 28, 8 18 Z" fill="${a}" fill-opacity="${D ? 0.26 : 0.3}"/><path d="M14 50 C 140 54, 280 53, 386 48" fill="none" stroke="${a}" stroke-opacity="${D ? 0.95 : 0.45}" stroke-width="${D ? 5 : 3}"/></svg>`);
-  return base + `color:${t.fg};background:${br} no-repeat 0 ${D ? "60%/100% .98em" : "92%/100% .56em"};padding:0 .1em;margin:0 -.04em}`;
+  if (D) return base + `color:${t.fg};background:color-mix(in srgb,${a} 20%,transparent);border-radius:.14em;box-shadow:inset 0 -.08em 0 ${a},0 .1em .6em -.2em color-mix(in srgb,${a} 45%,transparent);padding:0 .12em;margin:0 .02em;-webkit-box-decoration-break:clone;box-decoration-break:clone}`;
+  return base + `color:${t.fg};background:${br} no-repeat 0 92%/100% .56em;padding:0 .1em;margin:0 -.04em}`;
 }
 
 function html(spec, s, idx, opts) {
@@ -319,7 +320,7 @@ ${highlightCss(opts.hl, F, theme, onA)}
 .repo .bar3 i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.repo .bar3 i:nth-child(2){background:#FEBC2E}.repo .bar3 i:nth-child(3){background:#28C840}
 .repo .url{margin-left:24px;flex:1;max-width:620px;height:36px;border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 16px;background:${D ? "rgba(255,255,255,.07)" : "rgba(17,24,39,.05)"};color:var(--mute)}.repo .url svg{width:20px;height:20px}.repo .url s{height:12px;width:46%;border-radius:6px;background:currentColor;opacity:.45}
 .repo .shot{position:relative;overflow:hidden}.repo .shot img{display:block}
-.repo .spot2{position:absolute;border-radius:18px;border:4px solid var(--a);box-shadow:0 0 0 9999px rgba(0,0,0,${D ? 0.38 : 0.22}),0 0 40px color-mix(in srgb,var(--a) 70%,transparent)}
+.repo .spot2{position:absolute;border-radius:18px;border:4px solid var(--a);box-shadow:0 0 0 9999px rgba(0,0,0,${D ? 0.38 : 0.12}),0 0 40px color-mix(in srgb,var(--a) 70%,transparent)}
 .repo .chips{position:absolute;left:36px;bottom:-46px;display:flex;gap:20px}
 .repo .chip{display:flex;align-items:center;gap:14px;padding:20px 30px;border-radius:26px;font:800 ${SMALL + 14}px/1 ${F.big};letter-spacing:-.02em;background:${D ? "linear-gradient(160deg,rgba(30,38,60,.94),rgba(16,20,34,.94))" : "linear-gradient(160deg,rgba(255,255,255,.98),rgba(246,246,242,.96))"}}
 .repo .chip svg{width:46px;height:46px}.repo .st{color:#F5B301;display:flex}.repo .fk{color:var(--mute);display:flex}

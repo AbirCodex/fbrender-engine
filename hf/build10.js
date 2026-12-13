@@ -386,6 +386,42 @@ SC.end = (sc, X, S, D) => {
   };
 };
 
+// proof (plan v12, Dec 13): the real page itself. A browser window rises in with a live screenshot, the camera
+// pushes in to the line that proves the claim, a marker sweeps across it and the rest of the page dims; a GitHub
+// repo also gets star / fork chips that count up to the live numbers. No picture -> a drawn card instead.
+SC.proof = (sc, X, S, D) => {
+  const id = X.id, sh = sc._shot, d = sc._repo || {};
+  if (!sh) return SC.logo({ brand: sc.kind === "repo" || sc.repo ? "github" : undefined, icon: "magnifying-glass-tilted-left", label: sc.label || sc.repo || "" }, X, S, D);
+  const fw = 920, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 720), bar = 66, wx = (W - fw) / 2, wy = STAGE.top + 10;
+  const b = sh.box ? { x: sh.box.x * k, y: sh.box.y * k, w: sh.box.w * k, h: sh.box.h * k } : null;
+  const off = b ? Math.max(0, Math.min(ih - wh, b.y + b.h / 2 - wh * 0.45)) : 0;
+  const ox = b ? b.x + b.w / 2 : fw / 2, oy = b ? b.y + b.h / 2 : wh / 2 + off;
+  const src = `data:image/png;base64,${sh.buf.toString("base64")}`;
+  const lock = A.ui("lock-simple-fill");
+  let html = `<div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
+    <div class="pbar3"><i></i><i></i><i></i><span class="purl">${lock}<b>${esc(sh.host)}</b></span></div>
+    <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px;top:${-Math.round(off)}px;transform-origin:${Math.round(ox)}px ${Math.round(oy)}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
+  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 12)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 24)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 6)}px;top:${Math.round(b.y + b.h - 8)}px;width:${Math.round(b.w + 12)}px"></div>`;
+  html += `</div></div></div>`;
+  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:14,transformPerspective:1600},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
+  const tz = S + 0.55, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
+  if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${sc.zoom || 1.3},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
+    `tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.35},${r3(tz + zd * 0.6)});`,
+    `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.7)});`);
+  const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.22 }];
+  if (b) sfx.push({ name: "tick", at: tz + zd * 0.7, vol: 0.3 });
+  if (d.stars != null) {
+    const kv = (n) => (n >= 1000 ? { v: +(n / 1000).toFixed(1), dec: 1, suf: "K" } : { v: n, dec: 0, suf: "" });
+    const st = kv(d.stars), fk = d.forks != null ? kv(d.forks) : null, cy = wy + wh + bar - 30;
+    html += `<div class="pchips" id="${id}c" style="left:${wx + 40}px;top:${cy}px"><span class="pchip"><i class="pst">${A.ui("star-fill")}</i><span class="cnt" id="${id}n1" data-to="${st.v}" data-dec="${st.dec}">0</span>${st.suf}</span>${fk ? `<span class="pchip"><i class="pfk">${A.ui("git-fork-bold")}</i><span class="cnt" id="${id}n2" data-to="${fk.v}" data-dec="${fk.dec}">0</span>${fk.suf}</span>` : ""}</div>`;
+    const tc = S + 0.5 + Math.min(1.2, D * 0.3);
+    tl.push(enter(X, `#${id}c`, tc, 0.45), `count("#${id}n1",${r3(tc + 0.1)},1.1,"EN");`);
+    if (fk) tl.push(`count("#${id}n2",${r3(tc + 0.2)},1.1,"EN");`);
+    sfx.push({ name: "pop", at: tc, vol: 0.28 });
+  }
+  return { html, tl, sfx };
+};
+
 // anything else: map to the nearest element scene
 function route(sc) {
   if (SC[sc.type]) return SC[sc.type];
@@ -541,6 +577,16 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .badge{position:absolute;min-width:110px;height:110px;padding:0 24px;border-radius:55px;background:var(--b);color:#fff;font-size:64px;line-height:110px;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.25)}
 .pt{position:absolute;display:flex;align-items:center;gap:40px;line-height:${F.lh};transform-origin:0 50%}
 .trk{fill:none;stroke:var(--edge);stroke-width:44}.arc{fill:none;stroke:var(--a);stroke-width:44;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.pwin{position:absolute;border-radius:34px;overflow:hidden;background:var(--card);border:2px solid var(--edge);box-shadow:0 50px 90px -30px rgba(0,0,0,.55),0 16px 30px -16px rgba(0,0,0,.4)}
+.pbar3{height:66px;display:flex;align-items:center;gap:12px;padding:0 26px;border-bottom:2px solid var(--edge)}
+.pbar3 i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.pbar3 i:nth-child(2){background:#FEBC2E}.pbar3 i:nth-child(3){background:#28C840}
+.purl{margin-left:18px;flex:1;height:42px;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 16px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--dim);font-size:26px;font-weight:600;line-height:1;overflow:hidden;white-space:nowrap}.purl svg{width:22px;height:22px;flex:0 0 auto}.purl b{font-weight:600;color:var(--fg);opacity:.85}
+.pview{position:relative;overflow:hidden}.pzoom{position:absolute;left:0}.pzoom img{display:block}
+.pspot{position:absolute;border-radius:16px;border:5px solid var(--a);box-shadow:0 0 0 4000px rgba(0,0,0,.42),0 0 40px color-mix(in srgb,var(--a) 70%,transparent)}
+.pmark{position:absolute;height:10px;border-radius:6px;background:var(--a);transform-origin:0 50%}
+.pchips{position:absolute;display:flex;gap:18px}
+.pchip{display:flex;align-items:center;gap:12px;padding:18px 28px;border-radius:24px;background:var(--card);border:2px solid var(--edge);box-shadow:0 24px 40px -18px rgba(0,0,0,.5);font-size:54px;font-weight:800;line-height:1;color:var(--fg)}
+.pchip i{display:flex}.pchip svg{width:46px;height:46px}.pst{color:#F5B301}.pfk{color:var(--dim)}
 .axis{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;height:5px;border-radius:3px;background:var(--fg);opacity:.4}
 .bar{position:absolute;border-radius:22px 22px 6px 6px;background:var(--dim);transform-origin:50% 100%}.bar.hi{background:linear-gradient(180deg,var(--a),var(--b))}
 .val{position:absolute;text-align:center;font-size:62px;line-height:1}.xl{position:absolute;text-align:center;font-size:44px;color:var(--dim)}

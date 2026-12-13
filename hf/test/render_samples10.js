@@ -4,7 +4,9 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { renderReelHF } = require("../../reelhf");
-const S = require("./samples10");
+const SET = process.argv[3] || "samples10";
+const S = require("./" + SET);
+const PFX = SET === "samples10" ? "v10" : SET.replace("samples", "v");
 
 (async () => {
   const out = process.argv[2] || "/out";
@@ -14,7 +16,7 @@ const S = require("./samples10");
   for (const [name, spec] of Object.entries(S)) {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), name + "-"));
     try {
-      const r = await renderReelHF({ spec: { ...spec, avoid: [...avoid] }, voiceWav: null, work, out: path.join(out, `v10_${name}.mp4`) });
+      const r = await renderReelHF({ spec: { ...spec, avoid: [...avoid] }, voiceWav: null, work, out: path.join(out, `${PFX}_${name}.mp4`) });
       avoid.push(r.style);
       console.log(name, "ok", JSON.stringify({ total: r.total, style: r.style, variant: r.variant }));
     } catch (e) {

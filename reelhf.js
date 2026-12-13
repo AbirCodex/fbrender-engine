@@ -52,6 +52,11 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   }
   const proj = path.join(work, "proj");
   const use10 = spec.template === "v10";
+  // proof scenes (plan v12): fetch the live page screenshots first, in the reel palette's light or dark look
+  if (use10 && scenes.some((s) => s.type === "proof")) {
+    const st = v10.pickStyle(spec.seed, spec.avoid || [], spec.style || {});
+    scenes = await require("./hf/proofshot").prepare(scenes, { dark: !v10.PALETTES[st.pal].light });
+  }
   const useX = !use10 && Boolean(spec.template && explainer.TEMPLATES[spec.template]);
   const built = (use10 ? v10.build : useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
   const { total, variant } = built;

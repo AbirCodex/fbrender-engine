@@ -1,0 +1,9 @@
+{
+  "bn_prompt_T02": { "page": "BN", "template": "T02", "headline": "Google Ads [১৫ হেডলাইন] কপি-পেস্ট প্রম্পট", "renderer": "poster7", "title": "Google Ads [১৫ হেডলাইন] কপি-পেস্ট প্রম্পট", "visual": { "kind": "shot", "url": "https://support.google.com/google-ads/answer/7684791?hl=en", "find": "About responsive search ads" } },
+  "bn_versus_T32": { "page": "BN", "template": "T32", "headline": "Meta Ads রিপোর্ট [বেশি দেখায়] যে কারণে", "them": { "label": "ডিফল্ট অ্যাট্রিবিউশন", "points": ["১ দিনের view-through চালু"] }, "me": { "label": "ক্লিন অ্যাট্রিবিউশন", "points": ["শুধু ক্লিক রেজাল্ট মাপা"] } },
+  "en_versus_T32": { "page": "EN", "template": "T32", "headline": "Meta Ads [Advantage+] age limits", "them": { "label": "Age limits", "points": [] }, "me": { "label": "Value Rules", "points": [] } },
+  "en_long_T30": { "page": "EN", "template": "T30", "headline": "Check [6 AI Max] rows in Search Insights", "items": ["Open Insights and reports"] },
+  "en_number_T01": { "page": "EN", "template": "T01", "headline": "Meta ad costs [drop 24%] in January", "anchor": { "value": 24, "text": "-24%", "label": "average cost" } },
+  "en_repo_T40": { "page": "EN", "template": "T40", "headline": "Build iPhone apps [without a Mac]", "repo": "xtool-org/xtool" },
+  "bn_repo_T40": { "page": "BN", "template": "T40", "headline": "AI এজেন্ট দিয়ে Blender-এ [৩D মডেল বানান]", "repo": "arjun988/blender-skills" }
+}

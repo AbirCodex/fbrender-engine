@@ -73,6 +73,7 @@ function imageWords(s) {
   if (s.bars) n += s.bars.reduce((a, b) => a + words(b.label), 0);
   if (s.button) n += words(s.button);
   if (s.ui === "repo") n += 2;
+  if (s.number) n += 1 + words(s.number.label);
   return n;
 }
 
@@ -162,6 +163,9 @@ function graphic(s, page, spec) {
     const bars = s.bars.map((b) => `<div class="bar${b.hi ? " hi" : ""}"><em${b.hi ? ' class="glass"' : ""}>${esc(bnDigits(page, b.text || b.value))}</em><b style="height:${Math.round((b.value / max) * 430)}px"></b><i>${esc(b.label)}</i></div>`).join("");
     const delta = s.delta ? `<div class="delta glass"><span>${esc(bnDigits(page, s.delta))}</span></div>` : "";
     return `<div class="g stat"><div class="bars">${bars}</div>${delta}</div>`;
+  }
+  if (s.number) { // one sourced number, very large, with what it counts under it
+    return `<div class="g num"><div class="nv">${esc(bnDigits(page, s.number.value))}</div>${s.number.label ? `<div class="nl glass">${esc(bnDigits(page, s.number.label))}</div>` : ""}</div>`;
   }
   if (s.vs) {
     return `<div class="g vs"><div class="bad glass"><div class="mk">${assets.ui("x-bold")}</div><p>${esc(s.vs.bad)}</p></div><div class="good glass"><div class="mk">${assets.ui("check-bold")}</div><p>${esc(s.vs.good)}</p></div></div>`;
@@ -300,6 +304,10 @@ ${highlightCss(opts.hl, F, theme, onA)}
 .bar em{font:800 ${SMALL + 18}px/1 ${F.big};font-style:normal;letter-spacing:-.02em;color:var(--mute)}.bar.hi em{color:var(--at);padding:18px 26px;border-radius:24px}
 .bar i{font:600 ${SMALL}px/1 ${F.small};font-style:normal;color:var(--mute)}
 .delta{position:absolute;right:12px;top:-10px;padding:22px 30px;border-radius:26px;font:800 ${SMALL + 18}px/1 ${F.big};color:var(--at)}
+/* one number */
+.num{display:flex;flex-direction:column;align-items:${s.center ? "center" : "flex-start"};gap:30px}
+.num .nv{font:800 360px/.86 ${F.big};letter-spacing:-.05em;background:linear-gradient(170deg,color-mix(in srgb,var(--a) 70%,${D ? "#ffffff" : "#000000"}),var(--a) 65%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 30px 60px color-mix(in srgb,var(--a) ${D ? 40 : 22}%,transparent))}
+.num .nl{font:600 ${SMALL}px/1 ${F.small};padding:20px 30px;border-radius:999px;color:var(--mute)}
 /* versus */
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:34px}
 .vs>div{position:relative;overflow:hidden;aspect-ratio:1/1.05;border-radius:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:30px}
@@ -349,7 +357,7 @@ document.fonts.ready.then(() => {
   const r = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
   const h = r('h1'), g = r('.g');
   const chips = r('.chips');
-  const sizes = [...document.querySelectorAll('h1,.tag,.count,#brand span,.bar i,.bar em,.buy,.vs p,.chip')].map((e) => parseFloat(getComputedStyle(e).fontSize));
+  const sizes = [...document.querySelectorAll('h1,.tag,.count,#brand span,.bar i,.bar em,.buy,.vs p,.chip,.nl')].map((e) => parseFloat(getComputedStyle(e).fontSize));
   const gBottom = g ? Math.round(Math.max(g.bottom, chips ? chips.bottom : 0)) : null;
   document.body.dataset.geo = JSON.stringify({ titleTop: Math.round(h.top), titleBottom: Math.round(h.bottom), title: Math.round(parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)), gTop: g && Math.round(g.top), gBottom, minText: Math.min(...sizes) });
   const imgs = [...document.images];

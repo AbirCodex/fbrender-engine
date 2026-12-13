@@ -1,0 +1,82 @@
+# Builds the renderer image on GitHub's machines (the VPS has too little CPU to build it), starts it, sends it real
+# card briefs through /render/card the same way n8n W5 does, and only if every check passes pushes the image to
+# ghcr.io so the VPS can pull it ready-made. Results go to the v12-server-test branch.
+name: Build and test renderer image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v9-explainer]
+    paths: ['server.js', 'reelhf.js', 'hf/**', 'package.json', 'Dockerfile', 'src/**', '.github/workflows/build-image.yml']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build renderer image
+        run: docker build -t fbrender:ci .
+      - name: Start it with a throwaway test key
+        run: |
+          echo "TESTKEY=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Run and wait for health
+        run: |
+          docker run -d --name fbr -p 8080:8080 -e RENDER_SECRET="$TESTKEY" -e CONCURRENCY=1 fbrender:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/health | grep -q '"bundled":true'; then echo ready; break; fi
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/health
+      - name: Send real card briefs to /render/card
+        run: |
+          mkdir -p out
+          node -e '
+            const fs = require("fs");
+            const cards = JSON.parse(fs.readFileSync("hf/test/server_cards8.json", "utf8"));
+            (async () => {
+              let bad = 0; const rep = {};
+              for (const [name, props] of Object.entries(cards)) {
+                const body = JSON.stringify({ props: { ...props, poster8: true }, file_slug: name });
+                const r = await fetch("http://localhost:8080/render/card", { method: "POST", headers: { "Content-Type": "application/json", "X-Render-Secret": process.env.TESTKEY }, body });
+                const buf = Buffer.from(await r.arrayBuffer());
+                rep[name] = { status: r.status, renderer: r.headers.get("x-renderer") || "old", style: r.headers.get("x-poster-style"), skip: r.headers.get("x-poster8-skip"), bytes: buf.length };
+                if (r.ok) fs.writeFileSync(`out/${name}.png`, buf); else { bad++; rep[name].error = buf.toString().slice(0, 300); }
+                console.log(name, JSON.stringify(rep[name]));
+              }
+              // the long-title brief must fall back to the old card; the others must come from poster8
+              const expectOld = ["en_long_T30"];
+              for (const [k, v] of Object.entries(rep)) if ((v.renderer === "poster8") === expectOld.includes(k)) { bad++; console.log("unexpected renderer for", k); }
+              fs.writeFileSync("out/report.json", JSON.stringify(rep, null, 2));
+              process.exit(bad ? 1 : 0);
+            })();
+          '
+      - name: Server log
+        if: always()
+        run: docker logs fbr 2>&1 | tail -60
+      - name: Save results to the v12-server-test branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan srv-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* . || true
+          git add -A
+          git commit -qm "Server test from ${GITHUB_SHA::7}" || true
+          git push -qf origin HEAD:v12-server-test
+      - name: Push the tested image to ghcr.io
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMG=ghcr.io/abircodex/fbrender-engine
+          docker tag fbrender:ci $IMG:${GITHUB_SHA::7}
+          docker tag fbrender:ci $IMG:candidate
+          docker push -q $IMG:${GITHUB_SHA::7}
+          docker push -q $IMG:candidate
+          echo "pushed $IMG:${GITHUB_SHA::7}"

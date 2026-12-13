@@ -79,8 +79,40 @@ function checkPoster7(p) {
   if (poster7.countWords(p) > 10) e.push("max 10 words on the image");
   return e;
 }
+// poster8 (image rulebook v6, Dec 13): premium 4:5 image drawn from the card brief when n8n sets props.poster8.
+// If the brief doesn't fit poster8's rules or the render fails, the request carries on the old way below.
+const poster8 = require("./hf/poster8");
+const card8 = require("./hf/card8");
+const last8 = { EN: { theme: [], bg: [], hl: [], flip: undefined }, BN: { theme: [], bg: [], hl: [], flip: undefined } };
+
 app.post("/render/card", async (req, res) => {
   const props = req.body?.props || {};
+  if (props.poster8 && ["EN", "BN"].includes(props.page)) {
+    const m = card8.toPoster8(props);
+    if (m.spec) {
+      const base = tmp("p8").replace(/\.p8$/, "");
+      try {
+        const seed = parseInt(crypto.createHash("md5").update(String(req.body.file_slug || Date.now())).digest("hex").slice(0, 8), 16);
+        const L = last8[props.page];
+        const r = await poster8.render(m.spec, base, { seed, avoid: L.theme.slice(-2), avoidBg: L.bg.slice(-1), avoidHl: L.hl.slice(-1), lastFlip: L.flip, browser: findChrome() });
+        const sl = r.slides[0];
+        if (sl.ready === "ok" && sl.inSafe) {
+          L.theme.push(r.theme); L.bg.push(r.bg); L.hl.push(r.hl); L.flip = r.flip;
+          for (const k of ["theme", "bg", "hl"]) L[k] = L[k].slice(-4);
+          res.set("X-Renderer", "poster8");
+          res.set("X-Poster-Style", [r.theme, r.bg, r.hl].join("|"));
+          res.set("Content-Disposition", `attachment; filename="${slug(req.body.file_slug)}.png"`);
+          return res.type("png").send(fs.readFileSync(sl.out));
+        }
+        res.set("X-Poster8-Skip", `layout ${sl.ready} inSafe=${sl.inSafe}`);
+      } catch (err) {
+        console.error("poster8:", err);
+        res.set("X-Poster8-Skip", String(err.message || err).slice(0, 200));
+      } finally {
+        fs.rm(`${base}.png`, { force: true }, () => {});
+      }
+    } else res.set("X-Poster8-Skip", String(m.skip).slice(0, 200));
+  }
   if (props.renderer === "poster7") {
     const errors = checkPoster7(props);
     if (errors.length) return res.status(422).json({ errors });

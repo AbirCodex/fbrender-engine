@@ -1,0 +1,47 @@
+# Builds the renderer image on GitHub's machines and renders the image rulebook v4 samples (hf/poster8.js),
+# so new image templates can be looked at without touching the VPS. Results go to the v11-image-samples branch.
+name: Render sample images
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v9-explainer]
+    paths: ['hf/poster8.js', 'hf/assets.js', 'hf/test/*8*', '.github/workflows/render-images.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build renderer image
+        run: docker build -t fbrender:test .
+      - name: Render image samples
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/hf/poster8.js:/app/hf/poster8.js:ro" fbrender:test node hf/test/render_images8.js /out
+      - name: Contact sheets (each post's images side by side)
+        if: always()
+        run: |
+          cd out
+          for base in $(ls v4_*.png 2>/dev/null | sed -E 's/(_[0-9]+)?\.png$//' | sort -u); do
+            files=$(ls ${base}.png ${base}_*.png 2>/dev/null | sort -V)
+            n=$(echo "$files" | wc -w)
+            docker run --rm -v "$PWD:/w" -w /w --entrypoint ffmpeg fbrender:test -v error -y $(for f in $files; do echo -n "-i $f "; done) -filter_complex "$(i=0; for f in $files; do echo -n "[$i:v]scale=360:-1[s$i];"; i=$((i+1)); done; i=0; for f in $files; do echo -n "[s$i]"; i=$((i+1)); done; echo -n "hstack=inputs=$n")" ${base}_sheet.png || true
+          done
+      - name: Save results to the v11-image-samples branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan img-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* . || true
+          git add -A
+          git commit -qm "Sample images from ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:v11-image-samples

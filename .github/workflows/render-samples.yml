@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/**', 'reelhf.js', 'server.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
+    paths: ['hf/build*.js', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
 
 permissions:
   contents: write

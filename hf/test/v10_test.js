@@ -17,8 +17,9 @@ function check(name, spec, out) {
   const calls = [];
   const rec = (kind) => (sel, ...a) => { calls.push({ kind, sel, a }); return tl; };
   const tl = { fromTo: rec("fromTo"), to: rec("to"), set: rec("set"), seek() {} };
-  const el = { dataset: { to: "1", dec: "0", full: "x" }, textContent: "" };
-  const doc = { querySelector: (s) => (ids.has(s.replace(/^#/, "").split(/[ .:]/)[0]) ? el : null) };
+  const mk = () => ({ dataset: { to: "1", dec: "0", full: "x" }, textContent: "", className: "", appendChild() {} });
+  const el = mk();
+  const doc = { querySelector: (s) => (ids.has(s.replace(/^#/, "").split(/[ .:]/)[0]) ? el : null), querySelectorAll: () => [], createElement: mk };
   const gsapStub = { timeline: () => tl, set: (sel, v) => calls.push({ kind: "gset", sel, a: [v] }) };
   try { new Function("window", "gsap", "document", "window.__timelines" + code)({}, gsapStub, doc); } catch (e) { errs.push("script: " + e.message); }
   for (const c of calls) {

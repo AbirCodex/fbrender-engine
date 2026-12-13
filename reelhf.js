@@ -38,6 +38,22 @@ function sfxPlan(scenes, seed) {
   return ev;
 }
 
+const RECENT = { EN: [], BN: [] };
+// the live director's scene words (skill v8 06-visuals 2.6) -> v10 scenes
+function toV10(sc) {
+  if (sc.type === "shots" || sc.type === "screenshot") {
+    const it = (sc.items || [])[0] || sc;
+    if (it.url) return { type: "proof", sec: sc.sec, url: it.url, find: it.find, label: it.label, send: sc.send };
+    return { ...sc, type: "logo", label: it.label || sc.title || "" };
+  }
+  if (sc.type === "proof" && sc.items && !sc.url && !sc.repo) { const it = sc.items[0] || {}; return { ...sc, url: it.url, find: it.find, label: it.label }; }
+  if (sc.type === "repo" && /^[\w.-]+\/[\w.-]+$/.test(String(sc.repo || sc.name || ""))) return { type: "proof", sec: sc.sec, kind: "repo", repo: sc.repo || sc.name, send: sc.send };
+  if (sc.type === "statement") return { ...sc, type: "hook", text: sc.text };
+  if (sc.type === "chips") return { ...sc, type: "points" };
+  if (sc.type === "terminal") return { ...sc, lines: (sc.lines || []).map((l) => (typeof l === "string" ? { cmd: l.replace(/^\s*\$\s*/, "") } : l)) };
+  return sc;
+}
+
 // spec: { page, look, seed, handle, scenes, voiceover: [line per scene] }
 async function renderReelHF({ spec, voiceWav, work, out }) {
   fs.mkdirSync(work, { recursive: true });
@@ -51,7 +67,15 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
     captions = timing.words.map((w) => ({ ...w, start: w.start + VOICE_DELAY, end: w.end + VOICE_DELAY }));
   }
   const proj = path.join(work, "proj");
-  const use10 = spec.template === "v10";
+  // Dec 13 2026 (Abir approved the v10 + proof reels): v10 is the default reel builder. spec.template "classic"
+  // (or REEL_TEMPLATE=classic on the server) keeps the old glass-card builder; "data"/"howto" keep the v9 explainers.
+  const use10 = spec.template === "v10" || (!spec.template && process.env.REEL_TEMPLATE !== "classic");
+  if (use10) {
+    scenes = scenes.map(toV10);
+    // no two reels in a row look alike: the server remembers each Page's last styles when the caller sends none
+    if (!spec.seed) spec = { ...spec, seed: parseInt(require("crypto").createHash("md5").update(JSON.stringify(scenes.map((x) => x.text || x.cue || x.label || x.type))).digest("hex").slice(0, 8), 16) };
+    if (!spec.avoid) spec = { ...spec, avoid: (RECENT[spec.page] || []).slice(-3) };
+  }
   // proof scenes (plan v12): fetch the live page screenshots first, in the reel palette's light or dark look
   if (use10 && scenes.some((s) => s.type === "proof")) {
     const st = v10.pickStyle(spec.seed, spec.avoid || [], spec.style || {});
@@ -60,10 +84,11 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   const useX = !use10 && Boolean(spec.template && explainer.TEMPLATES[spec.template]);
   const built = (use10 ? v10.build : useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
   const { total, variant } = built;
+  if (use10 && built.style) RECENT[spec.page] = [...(RECENT[spec.page] || []), built.style].slice(-6);
   const silent = path.join(work, "silent.mp4");
   await run(HF, ["render", "-o", silent, "-w", process.env.HF_WORKERS || "1", "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 15 * 60 * 1000, maxBuffer: 64e6 });
   mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
   return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }
 
-module.exports = { renderReelHF, timeScenes, sfxPlan };
+module.exports = { renderReelHF, timeScenes, sfxPlan, toV10 };

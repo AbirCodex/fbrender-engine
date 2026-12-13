@@ -174,7 +174,9 @@ app.post("/render/reel", async (req, res) => {
 const { renderReelHF, timeScenes, sfxPlan } = require("./reelhf");
 const { cleanVoice, align, mix } = require("./audio");
 const { inspect } = require("./qa");
-const HF_TYPES = [...SCENE_TYPES, "chat", "terminal", "repo", "rank", "mock", "timeline", "progress", "tiles", "chart", "flow"];
+const HF_TYPES = [...SCENE_TYPES, "chat", "terminal", "repo", "rank", "mock", "timeline", "progress", "tiles", "chart", "flow",
+  // v10 element scenes and the proof page (Dec 13 2026)
+  "shots", "screenshot", "proof", "logo", "icon", "logos", "connect", "orbit", "points", "counter", "myth", "chips", "shell"];
 const jobs = new Map(); // id -> { status, result, error, file, created }
 const queue = [];
 let busy = false;

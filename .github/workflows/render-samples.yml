@@ -26,7 +26,7 @@ jobs:
       - name: Render samples
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples12
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples12 && docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples13
       - name: Contact sheets (one frame a second)
         if: always()
         run: |

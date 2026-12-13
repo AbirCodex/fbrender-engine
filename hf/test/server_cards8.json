@@ -5,6 +5,6 @@
   "en_long_T30": { "page": "EN", "template": "T30", "headline": "Check [6 AI Max] rows in Search Insights", "items": ["Open Insights and reports"] },
   "en_number_T01": { "page": "EN", "template": "T01", "headline": "Meta ad costs [drop 24%] in January", "anchor": { "value": 24, "text": "-24%", "label": "average cost" } },
   "en_repo_T40": { "page": "EN", "template": "T40", "headline": "Build iPhone apps [without a Mac]", "repo": "xtool-org/xtool" },
-  "en_repo_long_T40": { "page": "EN", "template": "T40", "headline": "This free open source tool builds iPhone apps on Windows", "repo": "xtool-org/xtool" },
+  "en_repo_long_T40": { "page": "EN", "template": "T40", "headline": "This free tool builds iPhone apps on Windows", "repo": "xtool-org/xtool" },
   "bn_repo_T40": { "page": "BN", "template": "T40", "headline": "AI এজেন্ট দিয়ে Blender-এ [৩D মডেল বানান]", "repo": "arjun988/blender-skills" }
 }

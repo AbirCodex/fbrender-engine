@@ -356,7 +356,7 @@ SC.chat = (sc, X, S, D) => {
   answers.forEach((_, k) => tl.push(`tl.fromTo("#${id}a${k}",{opacity:0,y:40},{opacity:1,y:0,duration:.35,ease:"expo.out"},${r3(tqEnd + 0.2 + k * per)});`));
   return { html, tl, sfx: [{ name: "whoosh", at: S + 0.05, vol: 0.2 }, ...answers.map((_, k) => ({ name: "pop", at: tqEnd + 0.2 + k * per, vol: 0.2 }))] };
 };
-SC.type = SC.chat; SC.terminal = SC.chat;
+SC.type = SC.chat;
 
 // myth: the wrong belief gets a red stamp, the right one slides in under it
 SC.myth = (sc, X, S, D) => {
@@ -387,52 +387,124 @@ SC.end = (sc, X, S, D) => {
   };
 };
 
-// proof (plan v12, Dec 13): the real page itself. A browser window rises in with a live screenshot, the camera
-// pushes in to the line that proves the claim, a marker sweeps across it and the rest of the page dims; a GitHub
-// repo also gets star / fork chips that count up to the live numbers. No picture -> a drawn card instead.
+// proof (plan v12, round 3 Dec 13): the real page, filmed like an editor would. The window rises in at the top of
+// the page, the page scrolls down fast (vertical motion blur, scrollbar moves), lands on the words, the camera zooms
+// in to 1.6-2.8x and reads along each line while a highlighter sweeps it, the rest of the page dims, then the exact
+// words lift out into a large card so they read on any phone. A sharp 6x capture fades in under the zoom.
 SC.proof = (sc, X, S, D) => {
   const id = X.id, sh = sc._shot, d = sc._repo || {};
   if (!sh) return SC.logo({ brand: sc.kind === "repo" || sc.repo ? "github" : undefined, icon: "magnifying-glass-tilted-left", label: sc.label || sc.repo || "" }, X, S, D);
-  const fw = 900, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 760), bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 40;
-  const b = sh.box ? { x: sh.box.x * k, y: sh.box.y * k, w: sh.box.w * k, h: sh.box.h * k } : null;
-  const off = b ? Math.max(0, Math.min(ih - wh, b.y + b.h / 2 - wh * 0.45)) : 0;
-  const ox = b ? b.x + b.w / 2 : fw / 2, oy = b ? b.y + b.h / 2 : wh / 2 + off;
+  const fw = 960, bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 70, wh = 1010, k = fw / sh.w, ih = Math.round(sh.h * k);
+  const vx = fw / 2, vy = wh * 0.4;
+  const K = (q) => ({ x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k });
+  const B = sh.box ? K(sh.box) : null, lines = (sh.lines || []).slice(0, 4).map(K);
+  const clampY = (ty, s) => Math.max(wh - s * ih, Math.min(0, ty)), clampX = (tx, s) => Math.max(fw - s * fw, Math.min(0, tx));
+  const cam = (cx, cy, s) => ({ x: r3(clampX(vx - s * cx, s)), y: r3(clampY(vy - s * cy, s)), scale: r3(s) });
   const src = `data:image/png;base64,${sh.buf.toString("base64")}`;
-  let html = `<div class="pglow" id="${id}g" style="${at(CX, wy + (wh + bar) / 2, fw + 260, wh + 300)}"></div>
+  let html = `<svg width="0" height="0" style="position:absolute"><filter id="${id}mb" x="0" y="-5%" width="100%" height="110%"><feGaussianBlur id="${id}mbg" stdDeviation="0 0"/></filter></svg>
+  <div class="pglow" id="${id}g" style="${at(CX, wy + (wh + bar) / 2, fw + 240, wh + 280)}"></div>
   <div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
     <div class="pbar3"><i></i><i></i><i></i><span class="purl">${A.ui("lock-simple-fill")}<b>${esc(sh.host)}</b></span></div>
-    <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px;top:${-Math.round(off)}px;transform-origin:${Math.round(ox)}px ${Math.round(oy)}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
-  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 18)}px;top:${Math.round(b.y - 12)}px;width:${Math.round(b.w + 36)}px;height:${Math.round(b.h + 24)}px"></div>` +
-    `<div class="pfill ${X.P.light ? "lt" : "dk"}" id="${id}f" style="left:${Math.round(b.x - 6)}px;top:${Math.round(b.y - 2)}px;width:${Math.round(b.w + 12)}px;height:${Math.round(b.h + 4)}px"></div>` +
-    `<div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h + 2)}px;width:${Math.round(b.w + 8)}px"></div>`;
-  html += `</div><i class="psheen" id="${id}h"></i></div></div>`;
-  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:140,rotationY:-16,rotationX:8,transformPerspective:1800},{opacity:1,y:0,rotationY:0,rotationX:0,duration:.75,ease:"expo.out"},${r3(S + 0.05)});`,
+    <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
+  if (sh.detail) html += `<img class="pdet" id="${id}d" src="data:image/png;base64,${sh.detail.buf.toString("base64")}" style="left:0;top:${Math.round(sh.detail.y * k)}px;width:${fw}px;height:${Math.round(sh.detail.h * k)}px">`;
+  if (B) {
+    html += `<div class="pspot" id="${id}s" style="left:${Math.round(B.x - 14)}px;top:${Math.round(B.y - 10)}px;width:${Math.round(B.w + 28)}px;height:${Math.round(B.h + 20)}px"></div>`;
+    lines.forEach((l, j) => { html += `<div class="pfill ${X.P.light ? "lt" : "dk"}" id="${id}f${j}" style="left:${Math.round(l.x - 4)}px;top:${Math.round(l.y - 2)}px;width:${Math.round(l.w + 8)}px;height:${Math.round(l.h + 4)}px"></div>`; });
+  }
+  html += `</div><i class="pthumb" id="${id}b" style="height:${Math.max(60, Math.round((wh * wh) / ih))}px"></i></div><i class="psheen" id="${id}h"></i></div>`;
+
+  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:10,scale:.94,transformPerspective:1800},{opacity:1,y:0,rotationX:0,scale:1,duration:.7,ease:"expo.out"},${r3(S + 0.05)});`,
     `tl.fromTo("#${id}g",{opacity:0,scale:.7},{opacity:1,scale:1,duration:1,ease:"power2.out"},${r3(S + 0.1)});`,
-    `tl.fromTo("#${id}h",{xPercent:-140},{xPercent:260,duration:1.1,ease:"power2.inOut"},${r3(S + 0.45)});`];
-  const tz = S + 0.6, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
-  const zm = sc.zoom || (b && b.w < fw * 0.6 ? Math.min(1.22, (fw * 0.85) / b.w) : 1.04);
-  if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${r3(zm)},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
-    `tl.fromTo("#${id}s",{opacity:0,scale:1.15},{opacity:1,scale:1,duration:.4,ease:"expo.out"},${r3(tz + zd * 0.55)});`,
-    `tl.fromTo("#${id}f",{scaleX:0},{scaleX:1,duration:.55,ease:"power2.inOut"},${r3(tz + zd * 0.62)});`,
-    `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.75)});`);
+    `tl.fromTo("#${id}h",{xPercent:-140},{xPercent:260,duration:1.1,ease:"power2.inOut"},${r3(S + 0.35)});`];
   const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.22 }];
-  if (b) sfx.push({ name: "tick", at: tz + zd * 0.62, vol: 0.3 });
+  // 1 scroll: page top -> the words
+  const land = B ? clampY(vy - (B.y + B.h / 2), 1) : clampY(-(ih - wh) * 0.5, 1);
+  const startY = Math.abs(land) > 320 ? 0 : Math.min(0, land + 320);
+  const ts = S + 0.5, sd = r3(Math.min(1.5, Math.max(0.8, 0.6 + Math.abs(land - startY) / 4000)));
+  const thumbY = (ty) => r3(((-ty) / Math.max(1, ih - wh)) * (wh - Math.max(60, (wh * wh) / ih)));
+  tl.push(`gsap.set("#${id}z",{x:0,y:${r3(startY)},scale:1,transformOrigin:"0 0"});`,
+    `tl.fromTo("#${id}z",{y:${r3(startY)}},{y:${r3(land)},duration:${sd},ease:"power3.inOut"},${r3(ts)});`,
+    `tl.fromTo("#${id}b",{opacity:0,y:${thumbY(startY)}},{opacity:.7,y:${thumbY(startY)},duration:.15},${r3(ts - 0.1)});`,
+    `tl.to("#${id}b",{y:${thumbY(land)},duration:${sd},ease:"power3.inOut"},${r3(ts)});`, `tl.to("#${id}b",{opacity:0,duration:.3},${r3(ts + sd + 0.2)});`,
+    `tl.set("#${id}z",{filter:"url(#${id}mb)"},${r3(ts)});`, `tl.fromTo("#${id}mbg",{attr:{stdDeviation:"0 0"}},{attr:{stdDeviation:"0 16"},duration:${r3(sd * 0.45)},ease:"power2.in"},${r3(ts)});`,
+    `tl.to("#${id}mbg",{attr:{stdDeviation:"0 0"},duration:${r3(sd * 0.5)},ease:"power2.out"},${r3(ts + sd * 0.45)});`, `tl.set("#${id}z",{filter:"none"},${r3(ts + sd)});`);
+  if (Math.abs(land - startY) > 200) sfx.push({ name: "whoosh", at: ts, vol: 0.2 });
+  let t = ts + sd + 0.12;
+  if (!B) { tl.push(`tl.to("#${id}z",{scale:1.14,x:${r3(-fw * 0.07)},duration:${r3(Math.max(0.6, S + D - t))},ease:"power1.inOut"},${r3(t)});`); return { html, tl, sfx }; }
+  // 2 zoom in on the first line, sharp capture fades in
+  const lh = Math.max(...lines.map((l) => l.h)) || B.h;
+  const Z = sc.zoom || Math.max(1.6, Math.min(2.8, 86 / lh));
+  const span = (l) => {
+    if (l.w * Z <= fw * 0.84) return [l.x + l.w / 2, l.x + l.w / 2];
+    return [l.x + (fw * 0.42) / Z, l.x + l.w - (fw * 0.42) / Z];
+  };
+  const zd = 0.8, first = span(lines[0] || B);
+  tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(first[0], (lines[0] || B).y + (lines[0] || B).h / 2, Z))},duration:${zd},ease:"expo.inOut"},${r3(t)});`);
+  if (sh.detail) tl.push(`tl.fromTo("#${id}d",{opacity:0},{opacity:1,duration:.35},${r3(t + zd * 0.35)});`);
+  tl.push(`tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.45,ease:"power2.out"},${r3(t + zd * 0.6)});`);
+  sfx.push({ name: "whoosh", at: t, vol: 0.16 });
+  t += zd;
+  // 3 read along: camera follows each line while the highlighter sweeps it
+  lines.forEach((l, j) => {
+    const [c0, c1] = span(l), cy = l.y + l.h / 2, sw = r3(Math.max(0.55, Math.min(1.3, 0.3 + (l.w / fw) * 1.0)));
+    if (j > 0) { tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(c0, cy, Z))},duration:.3,ease:"power2.inOut"},${r3(t)});`); t += 0.3; }
+    tl.push(`tl.fromTo("#${id}f${j}",{scaleX:0},{scaleX:1,duration:${sw},ease:"power1.inOut"},${r3(t)});`);
+    if (c1 !== c0) tl.push(`tl.to("#${id}z",{...${JSON.stringify(cam(c1, cy, Z))},duration:${sw},ease:"power1.inOut"},${r3(t)});`);
+    sfx.push({ name: "tick", at: t, vol: 0.24 });
+    t += sw;
+  });
+  // 4 lift: the exact words in a large card; camera eases back so the whole passage shows
+  const tl4 = t + 0.15, quote = plain(String(sc.quote || sh.text || "")).replace(/^./, (c) => c.toUpperCase());
+  if (quote && S + D - tl4 > 1.2) {
+    const f = fit(X, quote, fw - 150, 3, 62, 42), chH = Math.round(f.h + 120), cy0 = wy + bar + wh - 36 - chH;
+    const words = quote.split(/\s+/).map((w, j) => `<span class="qw${/\d/.test(w) ? " qn" : ""}" id="${id}q${j}">${esc(num(X.page, w))}</span>`).join(" ");
+    html += `<div class="pquote" id="${id}c" style="left:${wx + 36}px;top:${cy0}px;width:${fw - 72}px;height:${chH}px"><em>${A.ui("lock-simple-fill")}${esc(sh.host)}</em><p style="font-size:${f.fs}px">“${words}”</p></div>`;
+    const back = Math.max(1.25, Z * 0.72), bc = cam(B.x + B.w / 2, B.y + B.h / 2, back);
+    bc.y = r3(clampY(bc.y - (chH * 0.45), back));
+    tl.push(`tl.to("#${id}z",{...${JSON.stringify(bc)},duration:.7,ease:"power3.inOut"},${r3(tl4)});`,
+      `tl.fromTo("#${id}c",{opacity:0,y:90,scale:.95},{opacity:1,y:0,scale:1,duration:.55,ease:"expo.out"},${r3(tl4 + 0.1)});`);
+    quote.split(/\s+/).forEach((_, j) => tl.push(`tl.fromTo("#${id}q${j}",{opacity:0,y:26,filter:"blur(8px)"},{opacity:1,y:0,filter:"blur(0px)",duration:.32,ease:"power3.out"},${r3(tl4 + 0.3 + j * 0.055)});`));
+    tl.push(`tl.to("#${id}z",{scale:${r3(back * 1.05)},duration:${r3(Math.max(0.5, S + D - tl4 - 0.8))},ease:"none"},${r3(tl4 + 0.75)});`);
+    sfx.push({ name: "pop", at: tl4 + 0.1, vol: 0.28 });
+  }
   if (d.stars != null) {
     const kv = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(n));
-    const cy = wy + wh + bar - 52;
-    const chip = (n, icon, cls, lbl, j) => `<span class="pchip" id="${id}c${j}"><i class="${cls}">${A.ui(icon)}</i><span class="pnum"><b class="odo" id="${id}n${j}" data-to="${kv(n)}">${kv(n)}</b><em>${esc(lbl)}</em></span><u class="pulse" id="${id}p${j}"></u></span>`;
-    html += `<div class="pchips" style="left:${wx + 36}px;top:${cy}px">${chip(d.stars, "star-fill", "pst", X.page === "BN" ? "স্টার" : "stars", 1)}${d.forks != null ? chip(d.forks, "git-fork-bold", "pfk", X.page === "BN" ? "ফর্ক" : "forks", 2) : ""}</div>`;
-    const tc = S + 0.55 + Math.min(1.1, D * 0.28);
+    const chip = (n, icon, cls, lbl, j) => `<span class="pchip" id="${id}c${j + 1}"><i class="${cls}">${A.ui(icon)}</i><span class="pnum"><b class="odo" id="${id}n${j + 1}" data-to="${kv(n)}">${kv(n)}</b><em>${esc(lbl)}</em></span><u class="pulse" id="${id}p${j + 1}"></u></span>`;
+    html += `<div class="pchips" style="left:${wx + 36}px;top:${wy + bar + 30}px">${chip(d.stars, "star-fill", "pst", X.page === "BN" ? "স্টার" : "stars", 0)}${d.forks != null ? chip(d.forks, "git-fork-bold", "pfk", X.page === "BN" ? "ফর্ক" : "forks", 1) : ""}</div>`;
+    const tc = Math.min(tl4 + 0.5, S + D - 1.6);
     [1, 2].forEach((j) => {
       if (j === 2 && d.forks == null) return;
-      const t = tc + (j - 1) * 0.18;
-      tl.push(`tl.fromTo("#${id}c${j}",{opacity:0,y:60,scale:.8},{opacity:1,y:0,scale:1,duration:.5,ease:"back.out(1.8)"},${r3(t)});`, `odo("#${id}n${j}",${r3(t + 0.1)},1.2,"EN");`,
-        `tl.fromTo("#${id}p${j}",{opacity:.9,scale:1},{opacity:0,scale:1.5,duration:.6,ease:"power2.out",immediateRender:false},${r3(t + 1.35)});`);
-      sfx.push({ name: "pop", at: t, vol: 0.26 }, { name: "tick", at: t + 1.3, vol: 0.22 });
+      const tt = tc + (j - 1) * 0.18;
+      tl.push(`tl.fromTo("#${id}c${j}",{opacity:0,y:-50,scale:.8},{opacity:1,y:0,scale:1,duration:.5,ease:"back.out(1.8)"},${r3(tt)});`, `odo("#${id}n${j}",${r3(tt + 0.1)},1.1,"EN");`,
+        `tl.fromTo("#${id}p${j}",{opacity:.9,scale:1},{opacity:0,scale:1.5,duration:.6,ease:"power2.out",immediateRender:false},${r3(tt + 1.25)});`);
+      sfx.push({ name: "pop", at: tt, vol: 0.24 });
     });
   }
   return { html, tl, sfx };
 };
+
+// terminal: a dark shell window, each command types out after the prompt, a comment line says what it does,
+// the camera nudges down with the active line. Use only real commands from the tool's own README.
+SC.terminal = (sc, X, S, D) => {
+  const id = X.id, cmds = (sc.lines || sc.commands || []).slice(0, 4).map((c) => (typeof c === "string" ? { cmd: c } : c));
+  const fw = 940, wx = (W - fw) / 2, wy = STAGE.top + 10, rowH = 150, wh = 120 + cmds.length * rowH + 40;
+  let html = `<div class="pglow" id="${id}g" style="${at(CX, wy + wh / 2, fw + 200, wh + 240)}"></div><div class="term" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh}px">
+    <div class="tbar"><i></i><i></i><i></i><span>${esc(sc.title || "terminal")}</span></div>`;
+  cmds.forEach((c, j) => { html += `<div class="trow" style="top:${100 + j * rowH}px"><div class="tcmd"><b>$</b> <span class="typed" id="${id}t${j}" data-full="${esc(c.cmd)}"></span><i class="tcur" id="${id}k${j}"></i></div>${c.note ? `<div class="tnote" id="${id}n${j}"># ${esc(num(X.page, plain(c.note)))}</div>` : ""}</div>`; });
+  html += `</div>`;
+  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:140,scale:.94},{opacity:1,y:0,scale:1,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`, `tl.fromTo("#${id}g",{opacity:0},{opacity:1,duration:.8},${r3(S + 0.1)});`];
+  const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.2 }];
+  const per = (D - 0.9) / Math.max(1, cmds.length);
+  cmds.forEach((c, j) => {
+    const t0 = S + 0.6 + j * per, ty = Math.min(per * 0.5, 0.06 * c.cmd.length + 0.2);
+    tl.push(`tl.fromTo("#${id}k${j}",{opacity:0},{opacity:1,duration:.05},${r3(t0 - 0.05)});`, `typeOn("#${id}t${j}",${r3(t0)},${r3(ty)});`);
+    if (j < cmds.length - 1) tl.push(`tl.to("#${id}k${j}",{opacity:0,duration:.05},${r3(t0 + per - 0.06)});`);
+    if (c.note) tl.push(`tl.fromTo("#${id}n${j}",{opacity:0,x:-30},{opacity:1,x:0,duration:.35,ease:"expo.out"},${r3(t0 + ty + 0.1)});`);
+    sfx.push({ name: "tick", at: t0 + ty, vol: 0.2 });
+  });
+  return { html, tl, sfx };
+};
+SC.shell = SC.terminal;
 
 // anything else: map to the nearest element scene
 function route(sc) {
@@ -599,6 +671,15 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .pspot{position:absolute;border-radius:16px;border:4px solid var(--a);box-shadow:0 0 0 4000px rgba(0,0,0,.34),0 0 36px color-mix(in srgb,var(--a) 65%,transparent),inset 0 0 0 2px rgba(255,255,255,.25)}
 .pfill{position:absolute;border-radius:8px;transform-origin:0 50%;background:color-mix(in srgb,var(--a) 34%,transparent)}.pfill.lt{mix-blend-mode:multiply}.pfill.dk{mix-blend-mode:screen;background:color-mix(in srgb,var(--a) 26%,transparent)}
 .pmark{position:absolute;height:8px;border-radius:6px;background:var(--a);transform-origin:0 50%;box-shadow:0 0 18px var(--a)}
+.pdet{position:absolute;display:block;opacity:0}
+.pthumb{position:absolute;right:10px;top:0;width:10px;border-radius:6px;background:color-mix(in srgb,var(--fg) 55%,transparent);opacity:0}
+.pquote{position:absolute;z-index:6;box-sizing:border-box;padding:26px 40px 30px;border-radius:30px;border:2px solid transparent;background:linear-gradient(color-mix(in srgb,var(--card) 94%,transparent),color-mix(in srgb,var(--card) 94%,transparent)) padding-box,linear-gradient(135deg,var(--a),color-mix(in srgb,var(--b) 60%,transparent) 55%,transparent) border-box;box-shadow:0 40px 80px -30px rgba(0,0,0,.7);backdrop-filter:blur(14px)}
+.pquote em{display:flex;align-items:center;gap:10px;font-style:normal;font-size:24px;font-weight:700;color:var(--dim);letter-spacing:.02em;margin-bottom:12px}.pquote em svg{width:22px;height:22px;color:var(--good)}
+.pquote p{margin:0;font-weight:800;line-height:1.18;color:var(--fg);letter-spacing:-.01em}.qw{display:inline-block}.qn{color:var(--a)}
+.term{position:absolute;border-radius:30px;overflow:hidden;background:#0D1117;border:2px solid color-mix(in srgb,var(--a) 35%,#30363d);box-shadow:0 60px 110px -36px rgba(0,0,0,.7)}
+.tbar{height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#161B22;border-bottom:2px solid #30363d}.tbar i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.tbar i:nth-child(2){background:#FEBC2E}.tbar i:nth-child(3){background:#28C840}.tbar span{margin-left:18px;color:#8B949E;font:600 26px/1 ui-monospace,"JetBrains Mono",monospace}
+.trow{position:absolute;left:44px;right:44px}.tcmd{font:700 50px/1.2 "JetBrains Mono",ui-monospace,monospace;color:#E6EDF3;white-space:nowrap}.tcmd b{color:#3FB950}
+.tcur{display:inline-block;width:26px;height:52px;margin-left:6px;vertical-align:-8px;background:var(--a);opacity:0}.tnote{margin-top:12px;font:600 32px/1.25 "JetBrains Mono",ui-monospace,monospace;color:#8B949E}
 .pchips{position:absolute;display:flex;gap:20px;z-index:5}
 .pchip{position:relative;display:flex;align-items:center;gap:16px;padding:16px 28px 16px 18px;border-radius:28px;border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--a),color-mix(in srgb,var(--b) 70%,transparent) 60%,transparent) border-box;box-shadow:0 30px 50px -22px rgba(0,0,0,.6)}
 .pchip>i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}.pchip svg{width:40px;height:40px}.pst{color:#F5B301}.pfk{color:var(--a)}

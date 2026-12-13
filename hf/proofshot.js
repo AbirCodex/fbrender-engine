@@ -28,26 +28,27 @@ function findChrome() {
   return "/usr/bin/google-chrome";
 }
 
-// any public page: scroll to the element that holds `find`, crop a tall window around it
-// opened at phone width (430 px, 3x pixels): pages lay out for phones there, so text stays readable at 9:16
-async function pageShot(browser, url, find, { dark = false, width = 430, height = 860 } = {}) {
+// any public page, captured for a scroll + zoom shot (round 3, Dec 13: page text has to read on a phone):
+//   strip   the page from up to 1500 css px above the words down to 650 below, at 3x, so the reel can scroll it
+//   detail  the band around the words again at 6x, so the zoomed lines stay sharp at 2-3x camera zoom
+//   lines   one box per visual line of the exact words, so the camera and highlighter can follow line by line
+// opened at phone width (390 px): pages lay out for phones there
+async function pageShot(browser, url, find, { dark = false, width = 390, view = 820 } = {}) {
   if (!/^https:\/\//.test(url) || BLOCKED.test(url)) return null;
   const pg = await browser.newPage();
   try {
     await pg.setUserAgent(UA);
-    await pg.setViewport({ width, height: 1400, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    await pg.setViewport({ width, height: view, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
     await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     await new Promise((r) => setTimeout(r, 2500));
-    // cookie and sign-up layers are not part of the page's content
+    // cookie and sign-up layers, sticky bars: not part of the page's content, and a sticky bar would repeat in the strip
     await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true]{display:none!important}" });
-    // GitHub: the signed-out site header and banners are not part of the repo page
     if (/(^|\.)github\.com$/.test(new URL(url).hostname)) await pg.addStyleTag({ content: "header.HeaderMktg,.js-header-wrapper,#js-flash-container,.flash-full,.js-notice,.signup-prompt-bg{display:none!important}" });
-    // "@og": the page's own summary line (a GitHub repo's About text)
+    await pg.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("position", "static", "important"); } });
     if (find === "@og") find = await pg.evaluate(() => ((document.querySelector('meta[property="og:description"]') || {}).content || "").replace(/\s+-\s+\S+\/\S+$/, "").split(/(?<=\.)\s/)[0]);
     const counts = await pg.evaluate(() => ({ stars: (document.querySelector("#repo-stars-counter-star") || {}).title || null, forks: (document.querySelector("#repo-network-counter") || {}).title || null }));
-    // the exact words: a text Range over the page's text nodes, so the marker sits under those words only
-    const hit = await pg.evaluate((want) => {
+    const locate = (want) => pg.evaluate((want) => {
       const norm = (x) => String(x || "").replace(/\s+/g, " ").toLowerCase();
       const w = norm(want).trim();
       if (!w) return null;
@@ -55,7 +56,7 @@ async function pageShot(browser, url, find, { dark = false, width = 430, height 
       const nodes = []; let all = "";
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const el = n.parentElement;
-        if (!el || !el.offsetParent && getComputedStyle(el).position !== "fixed") continue;
+        if (!el || !el.offsetParent) continue;
         nodes.push({ n, at: all.length }); all += norm(n.nodeValue);
       }
       const i = all.indexOf(w);
@@ -66,16 +67,44 @@ async function pageShot(browser, url, find, { dark = false, width = 430, height 
       try { r.setStart(a.node, a.off); r.setEnd(b.node, b.off); } catch (e) { return null; }
       const rs = [...r.getClientRects()].filter((q) => q.width > 2 && q.height > 2);
       if (!rs.length) return null;
-      const x0 = Math.min(...rs.map((q) => q.left)), y0 = Math.min(...rs.map((q) => q.top)), x1 = Math.max(...rs.map((q) => q.right)), y1 = Math.max(...rs.map((q) => q.bottom));
-      return { x: x0, y: y0 + scrollY, w: x1 - x0, h: y1 - y0, last: { x: rs[rs.length - 1].left, w: rs[rs.length - 1].width } };
-    }, find);
+      // merge rects that sit on the same visual line
+      const lines = [];
+      for (const q of rs.sort((u, v) => u.top - v.top || u.left - v.left)) {
+        const L = lines.find((l) => Math.abs(l.cy - (q.top + q.height / 2)) < q.height * 0.5);
+        if (L) { L.x0 = Math.min(L.x0, q.left); L.x1 = Math.max(L.x1, q.right); L.y0 = Math.min(L.y0, q.top); L.y1 = Math.max(L.y1, q.bottom); }
+        else lines.push({ cy: q.top + q.height / 2, x0: q.left, x1: q.right, y0: q.top, y1: q.bottom });
+      }
+      const fs = parseFloat(getComputedStyle(a.node.parentElement).fontSize) || 16;
+      const L = lines.map((l) => ({ x: l.x0, y: l.y0 + scrollY, w: l.x1 - l.x0, h: l.y1 - l.y0 }));
+      const x0 = Math.min(...L.map((l) => l.x)), y0 = Math.min(...L.map((l) => l.y)), x1 = Math.max(...L.map((l) => l.x + l.w)), y1 = Math.max(...L.map((l) => l.y + l.h));
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, lines: L, fs };
+    }, want);
+    // lazy content: walk down to the words and back so images and late blocks are in place
+    let hit = await locate(find);
+    if (hit) { await pg.evaluate(async (y) => { for (let t = 0; t <= y; t += 600) { scrollTo(0, t); await new Promise((r) => setTimeout(r, 90)); } scrollTo(0, 0); }, hit.y); await new Promise((r) => setTimeout(r, 900)); hit = (await locate(find)) || hit; }
     const docH = await pg.evaluate(() => document.documentElement.scrollHeight);
-    const top = hit ? Math.max(0, Math.min(hit.y - height * 0.38, docH - height)) : 0;
-    const buf = await pg.screenshot({ type: "png", clip: { x: 0, y: top, width, height: Math.min(height, Math.max(400, docH - top)) } });
-    const box = hit ? { x: hit.x, y: hit.y - top, w: hit.w, h: hit.h } : null;
+    const top = hit ? Math.max(0, Math.round(hit.y - 1500)) : 0;
+    const bottom = hit ? Math.min(docH, Math.round(hit.y + hit.h + 650)) : Math.min(docH, top + 1600);
+    const h = Math.max(400, bottom - top);
+    const buf = await pg.screenshot({ type: "png", clip: { x: 0, y: top, width, height: h }, captureBeyondViewport: true });
+    let detail = null;
+    if (hit) {
+      const dy = Math.max(top, Math.round(hit.y - 170)), dh = Math.min(top + h - dy, Math.round(hit.h + 340));
+      await pg.setViewport({ width, height: view, deviceScaleFactor: 6, isMobile: true, hasTouch: true });
+      await new Promise((r) => setTimeout(r, 600));
+      const hit2 = await locate(find);
+      // only when the layout did not move between the two captures
+      if (hit2 && Math.abs(hit2.y - hit.y) < 2) {
+        const dbuf = await pg.screenshot({ type: "png", clip: { x: 0, y: dy, width, height: dh }, captureBeyondViewport: true });
+        detail = { buf: Buffer.from(dbuf), x: 0, y: dy - top, w: width, h: dh };
+      }
+    }
+    const rel = (q) => ({ x: q.x, y: q.y - top, w: q.w, h: q.h });
+    const box = hit ? rel(hit) : null;
     const n = (t) => (t ? Number(String(t).replace(/[^0-9]/g, "")) || null : null);
-    return { buf: Buffer.from(buf), w: width, h: Math.min(height, Math.max(400, docH - top)), box, host: new URL(url).hostname.replace(/^www\./, ""), found: !!hit, stars: n(counts.stars), forks: n(counts.forks) };
+    return { buf: Buffer.from(buf), w: width, h, box, lines: hit ? hit.lines.map(rel) : [], fs: hit ? hit.fs : 16, detail, text: find, host: new URL(url).hostname.replace(/^www\./, ""), found: !!hit, stars: n(counts.stars), forks: n(counts.forks) };
   } catch (e) {
+    if (process.env.SHOT_DEBUG) console.error("pageShot", url, e.message);
     return null;
   } finally { await pg.close().catch(() => {}); }
 }
@@ -93,7 +122,7 @@ async function prepare(scenes, { dark = false } = {}) {
       if (s.kind === "repo" || (!s.url && s.repo)) {
         const p = repoKit.parse(s.repo);
         s._repo = await repoKit.data(s.repo);
-        const first = s._repo && s._repo.desc ? s._repo.desc.split(/(?<=\.)\s/)[0] : "@og";
+        const desc = s._repo && s._repo.desc ? s._repo.desc.trim() : "", first = desc ? (desc.length <= 140 ? desc : desc.split(/(?<=\.)\s/)[0]) : "@og";
         s._shot = p ? await pageShot(b, `https://github.com/${p.owner}/${p.name}`, s.find || first, { dark }) : null;
         if (s._shot) s._shot.host = `github.com/${p.owner}/${p.name}`;
         if (!s._repo && s._shot && s._shot.stars != null) s._repo = { stars: s._shot.stars, forks: s._shot.forks };

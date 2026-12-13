@@ -4,7 +4,7 @@
 module.exports = {
   en_news: {
     page: "EN", logo: "youtube", source: "Google blog, Dec 2026",
-    title: "YouTube ads now have a [Buy button]", tag: "New in the US", ui: "checkout", button: "Buy",
+    title: "YouTube ads now have a [Buy button]", tag: "New", ui: "checkout", button: "Buy",
   },
   en_stat: {
     page: "EN", source: "Gupta Media via SugarNova, Dec 2024 to Jan 2025",

@@ -11,7 +11,7 @@ const A = require("./assets");
 
 const W = 1080, H = 1920, CX = 540;
 const STAGE = { top: 300, bot: 1120, cy: 700 };
-const CAP = { top: 1230, h: 130 };
+const CAP = { top: 1420, h: 150 }; // owner Dec 13: subtitles lower, clear of cards; Reels UI keeps the bottom 280 px (stays above y 1640)
 const SIDE = 96;
 const NM = path.join(__dirname, "..", "node_modules");
 
@@ -250,10 +250,11 @@ SC.counter = (sc, X, S, D) => {
   let html = "";
   if (pct) html += `<svg class="plot" viewBox="0 0 ${W} ${H}"><circle class="trk" cx="${CX}" cy="${cy}" r="300"/><circle class="arc" id="${id}r" cx="${CX}" cy="${cy}" r="300" pathLength="100" transform="rotate(-90 ${CX} ${cy})"/></svg>`;
   html += `<div class="hold" style="${at(CX, cy - (pct ? 120 : 250), 170, 170)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || sc.label || "data" }, 170, `${id}t`)}</div>`;
-  html += `<div class="giant" id="${id}g" style="top:${cy - (pct ? 40 : 110)}px;font-size:${pct ? 170 : 230}px">${esc(num(X.page, sc.prefix || ""))}<span class="cnt" id="${id}c" data-to="${Number.isFinite(v) ? v : 0}" data-dec="${dec}">0</span>${esc(num(X.page, sc.suffix || ""))}</div>`;
+  html += `<div class="giant" id="${id}g" style="top:${cy - (pct ? 40 : 110)}px;font-size:${pct ? 170 : 230}px">${esc(num(X.page, sc.prefix || ""))}<b class="odo" id="${id}c" data-to="${esc(String(sc.value))}">${esc(num(X.page, sc.value))}</b>${esc(num(X.page, sc.suffix || ""))}</div>`;
   html += label(X, sc.label, CX, cy + (pct ? 330 : 200), 880, `${id}l`, 58);
+  html += `<div class="burst" id="${id}x" style="left:${CX}px;top:${cy - (pct ? 40 : 110) + 110}px">${Array.from({ length: 10 }, () => "<i></i>").join("")}</div>`;
   const tl = [enter(X, `#${id}t`, S + 0.1, 0.45), `tl.fromTo("#${id}g",{opacity:0,scale:.8},{opacity:1,scale:1,duration:.5,ease:"expo.out"},${r3(S + 0.2)});`,
-    `count("#${id}c",${r3(S + 0.25)},${r3(Math.min(1.4, D * 0.5))},${J(X.page)});`, enter(X, `#${id}l`, S + 0.6, 0.4)];
+    `odo("#${id}c",${r3(S + 0.25)},${r3(Math.min(1.4, D * 0.5))},${J(X.page)});`, `burst("#${id}x",${r3(S + 0.3 + Math.min(1.4, D * 0.5))});`, enter(X, `#${id}l`, S + 0.6, 0.4)];
   if (pct) tl.push(`tl.fromTo("#${id}r",{strokeDashoffset:100},{strokeDashoffset:${r3(100 - v)},duration:${r3(Math.min(1.4, D * 0.5))},ease:"power3.out"},${r3(S + 0.25)});`);
   return { html, tl, sfx: [{ name: "tick", at: S + 0.25, vol: 0.25 }, { name: "pop", at: S + 0.1, vol: 0.25 }] };
 };
@@ -392,33 +393,43 @@ SC.end = (sc, X, S, D) => {
 SC.proof = (sc, X, S, D) => {
   const id = X.id, sh = sc._shot, d = sc._repo || {};
   if (!sh) return SC.logo({ brand: sc.kind === "repo" || sc.repo ? "github" : undefined, icon: "magnifying-glass-tilted-left", label: sc.label || sc.repo || "" }, X, S, D);
-  const fw = 900, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 820), bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 20;
+  const fw = 900, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 760), bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 40;
   const b = sh.box ? { x: sh.box.x * k, y: sh.box.y * k, w: sh.box.w * k, h: sh.box.h * k } : null;
   const off = b ? Math.max(0, Math.min(ih - wh, b.y + b.h / 2 - wh * 0.45)) : 0;
   const ox = b ? b.x + b.w / 2 : fw / 2, oy = b ? b.y + b.h / 2 : wh / 2 + off;
   const src = `data:image/png;base64,${sh.buf.toString("base64")}`;
-  const lock = A.ui("lock-simple-fill");
-  let html = `<div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
-    <div class="pbar3"><i></i><i></i><i></i><span class="purl">${lock}<b>${esc(sh.host)}</b></span></div>
+  let html = `<div class="pglow" id="${id}g" style="${at(CX, wy + (wh + bar) / 2, fw + 260, wh + 300)}"></div>
+  <div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
+    <div class="pbar3"><i></i><i></i><i></i><span class="purl">${A.ui("lock-simple-fill")}<b>${esc(sh.host)}</b></span></div>
     <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px;top:${-Math.round(off)}px;transform-origin:${Math.round(ox)}px ${Math.round(oy)}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
-  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 18)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 36)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h)}px;width:${Math.round(b.w + 8)}px"></div>`;
-  html += `</div></div></div>`;
-  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:14,transformPerspective:1600},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
-  const tz = S + 0.55, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
+  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 18)}px;top:${Math.round(b.y - 12)}px;width:${Math.round(b.w + 36)}px;height:${Math.round(b.h + 24)}px"></div>` +
+    `<div class="pfill ${X.P.light ? "lt" : "dk"}" id="${id}f" style="left:${Math.round(b.x - 6)}px;top:${Math.round(b.y - 2)}px;width:${Math.round(b.w + 12)}px;height:${Math.round(b.h + 4)}px"></div>` +
+    `<div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h + 2)}px;width:${Math.round(b.w + 8)}px"></div>`;
+  html += `</div><i class="psheen" id="${id}h"></i></div></div>`;
+  const tl = [`tl.fromTo("#${id}w",{opacity:0,y:140,rotationY:-16,rotationX:8,transformPerspective:1800},{opacity:1,y:0,rotationY:0,rotationX:0,duration:.75,ease:"expo.out"},${r3(S + 0.05)});`,
+    `tl.fromTo("#${id}g",{opacity:0,scale:.7},{opacity:1,scale:1,duration:1,ease:"power2.out"},${r3(S + 0.1)});`,
+    `tl.fromTo("#${id}h",{xPercent:-140},{xPercent:260,duration:1.1,ease:"power2.inOut"},${r3(S + 0.45)});`];
+  const tz = S + 0.6, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
   const zm = sc.zoom || (b && b.w < fw * 0.6 ? Math.min(1.22, (fw * 0.85) / b.w) : 1.04);
   if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${r3(zm)},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
-    `tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.35},${r3(tz + zd * 0.6)});`,
-    `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.7)});`);
+    `tl.fromTo("#${id}s",{opacity:0,scale:1.15},{opacity:1,scale:1,duration:.4,ease:"expo.out"},${r3(tz + zd * 0.55)});`,
+    `tl.fromTo("#${id}f",{scaleX:0},{scaleX:1,duration:.55,ease:"power2.inOut"},${r3(tz + zd * 0.62)});`,
+    `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.75)});`);
   const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.22 }];
-  if (b) sfx.push({ name: "tick", at: tz + zd * 0.7, vol: 0.3 });
+  if (b) sfx.push({ name: "tick", at: tz + zd * 0.62, vol: 0.3 });
   if (d.stars != null) {
-    const kv = (n) => (n >= 1000 ? { v: +(n / 1000).toFixed(1), dec: 1, suf: "K" } : { v: n, dec: 0, suf: "" });
-    const st = kv(d.stars), fk = d.forks != null ? kv(d.forks) : null, cy = wy + wh + bar - 30;
-    html += `<div class="pchips" id="${id}c" style="left:${wx + 40}px;top:${cy}px"><span class="pchip"><i class="pst">${A.ui("star-fill")}</i><span class="cnt" id="${id}n1" data-to="${st.v}" data-dec="${st.dec}">0</span>${st.suf}</span>${fk ? `<span class="pchip"><i class="pfk">${A.ui("git-fork-bold")}</i><span class="cnt" id="${id}n2" data-to="${fk.v}" data-dec="${fk.dec}">0</span>${fk.suf}</span>` : ""}</div>`;
-    const tc = S + 0.5 + Math.min(1.2, D * 0.3);
-    tl.push(enter(X, `#${id}c`, tc, 0.45), `count("#${id}n1",${r3(tc + 0.1)},1.1,"EN");`);
-    if (fk) tl.push(`count("#${id}n2",${r3(tc + 0.2)},1.1,"EN");`);
-    sfx.push({ name: "pop", at: tc, vol: 0.28 });
+    const kv = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(n));
+    const cy = wy + wh + bar - 52;
+    const chip = (n, icon, cls, lbl, j) => `<span class="pchip" id="${id}c${j}"><i class="${cls}">${A.ui(icon)}</i><span class="pnum"><b class="odo" id="${id}n${j}" data-to="${kv(n)}">${kv(n)}</b><em>${esc(lbl)}</em></span><u class="pulse" id="${id}p${j}"></u></span>`;
+    html += `<div class="pchips" style="left:${wx + 36}px;top:${cy}px">${chip(d.stars, "star-fill", "pst", X.page === "BN" ? "স্টার" : "stars", 1)}${d.forks != null ? chip(d.forks, "git-fork-bold", "pfk", X.page === "BN" ? "ফর্ক" : "forks", 2) : ""}</div>`;
+    const tc = S + 0.55 + Math.min(1.1, D * 0.28);
+    [1, 2].forEach((j) => {
+      if (j === 2 && d.forks == null) return;
+      const t = tc + (j - 1) * 0.18;
+      tl.push(`tl.fromTo("#${id}c${j}",{opacity:0,y:60,scale:.8},{opacity:1,y:0,scale:1,duration:.5,ease:"back.out(1.8)"},${r3(t)});`, `odo("#${id}n${j}",${r3(t + 0.1)},1.2,"EN");`,
+        `tl.fromTo("#${id}p${j}",{opacity:.9,scale:1},{opacity:0,scale:1.5,duration:.6,ease:"power2.out"},${r3(t + 1.35)});`);
+      sfx.push({ name: "pop", at: t, vol: 0.26 }, { name: "tick", at: t + 1.3, vol: 0.22 });
+    });
   }
   return { html, tl, sfx };
 };
@@ -578,16 +589,23 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .badge{position:absolute;min-width:110px;height:110px;padding:0 24px;border-radius:55px;background:var(--b);color:#fff;font-size:64px;line-height:110px;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.25)}
 .pt{position:absolute;display:flex;align-items:center;gap:40px;line-height:${F.lh};transform-origin:0 50%}
 .trk{fill:none;stroke:var(--edge);stroke-width:44}.arc{fill:none;stroke:var(--a);stroke-width:44;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
-.pwin{position:absolute;border-radius:34px;overflow:hidden;background:var(--card);border:2px solid var(--edge);box-shadow:0 50px 90px -30px rgba(0,0,0,.55),0 16px 30px -16px rgba(0,0,0,.4)}
-.pbar3{height:66px;display:flex;align-items:center;gap:12px;padding:0 26px;border-bottom:2px solid var(--edge)}
+.pglow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 34%,transparent),transparent);filter:blur(30px)}
+.pwin{position:absolute;border-radius:36px;overflow:hidden;background:var(--card);border:2px solid color-mix(in srgb,var(--a) 28%,var(--edge));box-shadow:0 60px 110px -36px rgba(0,0,0,.6),0 18px 36px -18px rgba(0,0,0,.45),0 0 0 10px color-mix(in srgb,var(--fg) 4%,transparent)}
+.pbar3{height:66px;display:flex;align-items:center;gap:12px;padding:0 26px;border-bottom:2px solid var(--edge);background:color-mix(in srgb,var(--fg) 4%,var(--card))}
 .pbar3 i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.pbar3 i:nth-child(2){background:#FEBC2E}.pbar3 i:nth-child(3){background:#28C840}
-.purl{margin-left:18px;flex:1;height:42px;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 16px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--dim);font-size:26px;font-weight:600;line-height:1;overflow:hidden;white-space:nowrap}.purl svg{width:22px;height:22px;flex:0 0 auto}.purl b{font-weight:600;color:var(--fg);opacity:.85}
+.purl{margin-left:18px;flex:1;height:42px;border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 16px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--dim);font-size:26px;font-weight:600;line-height:1;overflow:hidden;white-space:nowrap}.purl svg{width:22px;height:22px;flex:0 0 auto;color:var(--good)}.purl b{font-weight:600;color:var(--fg);opacity:.85}
 .pview{position:relative;overflow:hidden}.pzoom{position:absolute;left:0}.pzoom img{display:block}
-.pspot{position:absolute;border-radius:16px;border:5px solid var(--a);box-shadow:0 0 0 4000px rgba(0,0,0,.42),0 0 40px color-mix(in srgb,var(--a) 70%,transparent)}
-.pmark{position:absolute;height:10px;border-radius:6px;background:var(--a);transform-origin:0 50%}
-.pchips{position:absolute;display:flex;gap:18px}
-.pchip{display:flex;align-items:center;gap:12px;padding:18px 28px;border-radius:24px;background:var(--card);border:2px solid var(--edge);box-shadow:0 24px 40px -18px rgba(0,0,0,.5);font-size:54px;font-weight:800;line-height:1;color:var(--fg)}
-.pchip i{display:flex}.pchip svg{width:46px;height:46px}.pst{color:#F5B301}.pfk{color:var(--dim)}
+.psheen{position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);pointer-events:none}
+.pspot{position:absolute;border-radius:16px;border:4px solid var(--a);box-shadow:0 0 0 4000px rgba(0,0,0,.34),0 0 36px color-mix(in srgb,var(--a) 65%,transparent),inset 0 0 0 2px rgba(255,255,255,.25)}
+.pfill{position:absolute;border-radius:8px;transform-origin:0 50%;background:color-mix(in srgb,var(--a) 34%,transparent)}.pfill.lt{mix-blend-mode:multiply}.pfill.dk{mix-blend-mode:screen;background:color-mix(in srgb,var(--a) 26%,transparent)}
+.pmark{position:absolute;height:8px;border-radius:6px;background:var(--a);transform-origin:0 50%;box-shadow:0 0 18px var(--a)}
+.pchips{position:absolute;display:flex;gap:20px;z-index:5}
+.pchip{position:relative;display:flex;align-items:center;gap:16px;padding:16px 28px 16px 18px;border-radius:28px;border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--a),color-mix(in srgb,var(--b) 70%,transparent) 60%,transparent) border-box;box-shadow:0 30px 50px -22px rgba(0,0,0,.6)}
+.pchip>i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}.pchip svg{width:40px;height:40px}.pst{color:#F5B301}.pfk{color:var(--a)}
+.pnum{display:flex;flex-direction:column;gap:6px}.pnum b{font-size:58px;font-weight:800;line-height:1;color:var(--fg);letter-spacing:-.01em}.pnum em{font-style:normal;font-size:24px;font-weight:600;color:var(--dim);line-height:1}
+.pulse{position:absolute;inset:-2px;border-radius:28px;border:3px solid var(--a);opacity:0;pointer-events:none}
+.odo{display:inline-block}.odc{display:inline-block;height:1em;line-height:1;overflow:hidden;vertical-align:top}.ods{display:flex;flex-direction:column}.ods span{display:block;height:1em;line-height:1}.odx{display:inline-block;line-height:1}
+.burst{position:absolute;width:0;height:0}.burst i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--a);opacity:0}.burst i:nth-child(even){background:var(--b);width:12px;height:12px;left:-6px;top:-6px}
 .axis{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;height:5px;border-radius:3px;background:var(--fg);opacity:.4}
 .bar{position:absolute;border-radius:22px 22px 6px 6px;background:var(--dim);transform-origin:50% 100%}.bar.hi{background:linear-gradient(180deg,var(--a),var(--b))}
 .val{position:absolute;text-align:center;font-size:62px;line-height:1}.xl{position:absolute;text-align:center;font-size:44px;color:var(--dim)}
@@ -627,6 +645,26 @@ function count(sel, at, dur, page) {
   var put = function (v) { var s = v.toFixed(dec); el.textContent = page === "BN" ? s.replace(/[0-9]/g, function (d) { return bn[d]; }) : s; };
   put(0);
   tl.fromTo(o, { v: 0 }, { v: to, duration: dur, ease: "power2.out", onUpdate: function () { put(o.v); } }, at);
+}
+// rolling digits (odometer): each digit column spins once and stops on its value, the number pops when it lands
+function odo(sel, at, dur, page) {
+  var el = document.querySelector(sel); if (!el) return;
+  var s = String(el.dataset.to || ""), bn = "০১২৩৪৫৬৭৮৯", ascii = "0123456789", D = page === "BN" ? bn : ascii, cols = [];
+  el.textContent = "";
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i], d = ascii.indexOf(ch); if (d < 0) d = bn.indexOf(ch);
+    if (d < 0) { var t = document.createElement("span"); t.className = "odx"; t.textContent = ch; el.appendChild(t); continue; }
+    var c = document.createElement("span"); c.className = "odc"; var st = document.createElement("span"); st.className = "ods";
+    for (var r = 0; r < 20; r++) { var q = document.createElement("span"); q.textContent = D[r % 10]; st.appendChild(q); }
+    c.appendChild(st); el.appendChild(c); cols.push([st, d]);
+  }
+  cols.forEach(function (p, k) { tl.fromTo(p[0], { yPercent: 0 }, { yPercent: -(p[1] + 10) * 5, duration: dur + k * 0.09, ease: "expo.out" }, at); });
+  tl.fromTo(el, { scale: 1 }, { scale: 1.1, duration: .16, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 60%" }, at + dur + cols.length * 0.09 - 0.1);
+}
+// small dots flying out when a number lands
+function burst(sel, at) {
+  var dots = document.querySelectorAll(sel + " i");
+  dots.forEach(function (e, k) { var a = (k / dots.length) * Math.PI * 2, r = 200 + (k % 3) * 60; tl.fromTo(e, { x: 0, y: 0, opacity: 1, scale: 1 }, { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.7, opacity: 0, scale: .3, duration: .7, ease: "power3.out" }, at); });
 }
 function typeOn(sel, at, dur) {
   var el = document.querySelector(sel); if (!el) return;

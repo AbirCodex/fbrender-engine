@@ -1,0 +1,43 @@
+# Renders the voiced sample reel (hf/test/voiced) on GitHub's machines, without touching the VPS.
+name: Render voiced sample
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v9-explainer]
+    paths: ['hf/test/voiced/**', '.github/workflows/render-voiced.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build renderer image
+        run: docker build -t fbrender:test .
+      - name: Render the voiced sample
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/voiced/render_voiced.js /out
+      - name: Contact sheet
+        if: always()
+        run: |
+          for f in out/*.mp4; do
+            docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/$(basename "$f")" -vf "fps=1,scale=360:-1,tile=6x4" -frames:v 1 "/out/$(basename "$f" .mp4)_sheet.png"
+          done
+      - name: Save to the v9-voiced branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan v9-voiced-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* .
+          git add -A
+          git commit -qm "Voiced sample from ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:v9-voiced

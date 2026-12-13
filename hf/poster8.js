@@ -148,7 +148,7 @@ body{width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(1500p
 .logo svg{width:100%;height:100%}
 .tag{font:700 ${SMALL}px/1 ${F.small};letter-spacing:.06em;text-transform:uppercase;padding:18px 28px;border-radius:999px;background:var(--a);color:${contrast("#111111", a) >= contrast("#FFFFFF", a) ? "#111" : "#fff"}}
 .count{position:absolute;right:${M}px;top:${SAFE_TOP + 30}px;font:700 ${SMALL}px/1 ${F.small};color:var(--mute)}
-#main{position:absolute;left:${M}px;right:${M}px;top:${busy ? SAFE_TOP + 170 : SAFE_TOP + (top ? 180 : 40)}px;bottom:${H - SAFE_BOT}px;display:flex;flex-direction:${!busy && opts.flip ? "column-reverse" : "column"};justify-content:${busy ? "flex-start" : "center"};gap:${busy ? 56 : 80}px;${s.center ? "align-items:center;text-align:center;" : ""}}
+#main{position:absolute;left:${M}px;right:${M}px;top:${busy ? SAFE_TOP + 170 : SAFE_TOP + (top ? 180 : 40)}px;bottom:${H - SAFE_BOT}px;display:flex;flex-direction:${!busy && opts.flip ? "column-reverse" : "column"};justify-content:center;gap:${busy ? 56 : 80}px;${s.center ? "align-items:center;text-align:center;" : ""}}
 h1{font:800 ${busy ? 104 : 132}px/${F.lh} ${F.big};letter-spacing:${F.ls};text-wrap:balance}
 h1 .k{font-style:normal;color:var(--at);${accentText ? "" : "box-shadow:inset 0 -.22em 0 var(--a);"}}
 .g{position:relative;width:100%}
@@ -164,7 +164,7 @@ h1 .k{font-style:normal;color:var(--at);${accentText ? "" : "box-shadow:inset 0 
 .pay{align-self:flex-end;justify-self:end;font:700 ${SMALL}px/1 ${F.small};color:var(--mute)}.pay span{color:var(--fg)}
 .stat{display:flex;align-items:flex-end;gap:70px}
 .num{font:800 330px/.82 ${F.big};letter-spacing:-.05em;color:var(--at)}.num small{font-size:.42em;margin-left:6px}
-.bars{flex:1;height:420px;display:flex;align-items:flex-end;gap:36px}
+.bars{flex:1;height:560px;display:flex;align-items:flex-end;gap:36px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:18px}
 .bar b{width:100%;border-radius:24px 24px 8px 8px;background:color-mix(in srgb,var(--fg) 20%,transparent);display:flex;justify-content:center;align-items:flex-start;padding-top:18px}
 .bar.hi b{background:var(--a)}
@@ -175,14 +175,14 @@ h1 .k{font-style:normal;color:var(--at);${accentText ? "" : "box-shadow:inset 0 
 .bad{background:color-mix(in srgb,#E5484D 14%,transparent);border:4px solid #E5484D;color:${contrast("#E5484D", t.bg) >= 4.5 ? "#E5484D" : t.fg}}
 .bad .mk{color:#E5484D}.good{background:color-mix(in srgb,var(--a) 16%,transparent);border:4px solid var(--a)}.good .mk{color:var(--a)}
 .step{display:flex;align-items:center;justify-content:space-between}
-.sn{font:800 360px/.8 ${F.big};color:var(--at);letter-spacing:-.06em}
-.ic{width:400px;height:400px}.ic svg{width:100%;height:100%}
+.sn{font:800 440px/.8 ${F.big};color:var(--at);letter-spacing:-.06em}
+.ic{width:520px;height:520px}.ic svg{width:100%;height:100%}
 .hero{display:flex;justify-content:${s.center ? "center" : "flex-start"}}
 .src{position:absolute;left:${M}px;right:${M}px;top:${SAFE_BOT + 28}px;font:600 ${SMALL - 8}px/1.2 ${F.small};color:var(--mute)}
 #brand{position:absolute;left:${M}px;right:${M}px;bottom:58px;display:flex;justify-content:space-between;align-items:center;font:700 ${SMALL - 8}px/1 ${F.small};color:var(--mute)}
 </style></head><body>
 ${top ? `<div id="top">${top}</div>` : ""}${counter}
-<div id="main"><h1 class="fit" data-max="${busy ? 112 : 140}" data-min="84">${marks(bnDigits(page, s.title))}</h1>${graphic(s, page, opts.theme)}</div>
+<div id="main"><h1 class="fit" data-max="${busy ? 112 : s.center ? 160 : 140}" data-min="84">${marks(bnDigits(page, s.title))}</h1>${graphic(s, page, opts.theme)}</div>
 ${source ? `<div class="src">${esc(page === "BN" ? "সোর্স: " : "Source: ")}${esc(bnDigits(page, source))}</div>` : ""}
 <div id="brand"><span>${esc(F.brand)}</span></div>
 <script>

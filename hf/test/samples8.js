@@ -6,17 +6,17 @@ module.exports = {
   },
   en_stat: {
     page: "EN", source: "Gupta Media via SugarNova, Dec 2024 to Jan 2025 Meta CPMs",
-    title: "January Meta ads cost [24% less]",
-    number: { value: "24", suffix: "%" },
+    title: "January Meta ads got [cheaper]",
+    number: { prefix: "−", value: "24", suffix: "%" },
     bars: [{ label: "Dec", value: 10.83, text: "$10.83" }, { label: "Jan", value: 8.27, text: "$8.27", hi: true }],
   },
   en_album: {
     page: "EN", source: "SugarNova, Dec 2026",
     slides: [
       { title: "Fix [3 leaks] before you cut budget", icon: "budget", center: true },
-      { step: 1, title: "Exclude your [Black Friday buyers]", icon: "audience" },
+      { step: 1, title: "Exclude your [Black Friday buyers]", icon: "shopping-bags" },
       { step: 2, title: "Merge ad sets that [starve for data]", icon: "target" },
-      { step: 3, title: "Pause [sale ads] when the sale ends", icon: "fast" },
+      { step: 3, title: "Pause [sale ads] when the sale ends", icon: "stop-sign" },
       { title: "Which leak will you [fix first]?", icon: "idea", center: true },
     ],
   },
@@ -33,9 +33,9 @@ module.exports = {
     page: "BN", source: "Skaler, ডিসেম্বর 2026",
     slides: [
       { title: "অ্যাড ব্রিফে [৩টা জিনিস] লাগবেই", icon: "idea", center: true },
-      { step: 1, title: "অডিয়েন্স [কেন সাড়া দেবে]", icon: "audience" },
+      { step: 1, title: "অডিয়েন্স [কেন সাড়া দেবে]", icon: "speech-balloon" },
       { step: 2, title: "প্রথম লাইনের [হুবহু হুক]", icon: "target" },
-      { step: 3, title: "কখন বন্ধ করবেন, [কিল রুল]", icon: "drop" },
+      { step: 3, title: "কখন বন্ধ করবেন, [কিল রুল]", icon: "stop-sign" },
       { title: "আপনি কি [লিখিত ব্রিফ] দেন?", icon: "search", center: true },
     ],
   },

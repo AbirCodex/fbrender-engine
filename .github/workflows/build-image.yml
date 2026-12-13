@@ -1,6 +1,6 @@
 # Builds the renderer image on GitHub's machines (the VPS has too little CPU to build it), starts it, sends it real
 # card briefs through /render/card the same way n8n W5 does, and only if every check passes pushes the image to
-# ghcr.io so the VPS can pull it ready-made. Results go to the v12-server-test branch.
+# a GitHub release so the VPS can load it ready-made. Results go to the v12-server-test branch.
 name: Build and test renderer image
 
 on:
@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   build:
@@ -58,6 +57,16 @@ jobs:
       - name: Server log
         if: always()
         run: docker logs fbr 2>&1 | tail -60
+      - name: Publish the tested image as a release file (the VPS downloads and loads it, no build there)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=renderer-${GITHUB_SHA::7}
+          docker save fbrender:ci | gzip -1 > fbrender-image.tar.gz
+          ls -la fbrender-image.tar.gz
+          sha256sum fbrender-image.tar.gz | tee fbrender-image.sha256
+          gh release create "$TAG" fbrender-image.tar.gz fbrender-image.sha256 deploy-image.sh --target "$GITHUB_SHA" --prerelease \
+            --title "Renderer image $TAG" --notes "Tested renderer image from ${GITHUB_SHA::7} (server test passed). Install on the VPS with deploy-image.sh $TAG."
       - name: Save results to the v12-server-test branch
         if: always()
         run: |
@@ -71,12 +80,3 @@ jobs:
           git add -A
           git commit -qm "Server test from ${GITHUB_SHA::7}" || true
           git push -qf origin HEAD:v12-server-test
-      - name: Push the tested image to ghcr.io
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          IMG=ghcr.io/abircodex/fbrender-engine
-          docker tag fbrender:ci $IMG:${GITHUB_SHA::7}
-          docker tag fbrender:ci $IMG:candidate
-          docker push -q $IMG:${GITHUB_SHA::7}
-          docker push -q $IMG:candidate
-          echo "pushed $IMG:${GITHUB_SHA::7}"

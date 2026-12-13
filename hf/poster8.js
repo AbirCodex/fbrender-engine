@@ -58,7 +58,8 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - 
 const plain = (s) => String(s || "").replace(/[\[\]]/g, "");
 const words = (s) => plain(s).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const marks = (s) => esc(s).replace(/\[([^\]]+)\]/g, '<em class="k">$1</em>');
+// accent phrase -> <em class="k">; words joined by a hyphen (Blender-এ) never break at the hyphen
+const marks = (s) => esc(s).replace(/\[([^\]]+)\]/g, '<em class="k">$1</em>').replace(/([^\s<>"]+-[^\s<>"]+)/g, '<span style="white-space:nowrap">$1</span>');
 const bnDigits = (page, s) => (page === "BN" ? String(s).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]) : String(s));
 const rnd = (seed) => { let a = (Number(seed) || 1) * 2654435761 >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const svgUrl = (svg) => `url("data:image/svg+xml;utf8,${svg.replace(/#/g, "%23").replace(/"/g, "'")}")`;
@@ -377,6 +378,11 @@ async function render(spec, outBase, opts = {}) {
       const repo = s.repo || spec.repo;
       s._repo = await repoKit.data(repo);
       s._shot = opts.liveShots === false ? null : await repoKit.shot(b, repo, { dark: theme.t.dark });
+      // numbers: GitHub API first, the counts printed on the page second
+      if (!s._repo && s._shot && s._shot.stars != null) {
+        const p = repoKit.parse(repo);
+        s._repo = { full: `${p.owner}/${p.name}`, owner: p.owner, name: p.name, stars: s._shot.stars, forks: s._shot.forks, starsShort: repoKit.short(s._shot.stars), forksShort: repoKit.short(s._shot.forks), topics: [] };
+      }
     }
     for (let i = 0; i < slides.length; i++) {
       const pg = await b.newPage();

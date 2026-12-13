@@ -50,7 +50,9 @@ async function data(repo) {
 
 // Live screenshot of the repo page, cut from the repo header down (name, tabs, files, About), in the same light or
 // dark mode as the poster. Returns the picture and where the About text and the star counter sit inside it.
-async function shot(browser, repo, { dark = true, width = 1280, height = 660 } = {}) {
+// The page is opened at a narrow (tablet/phone) width, where GitHub puts the repo name, the About text, the topics
+// and the star/fork counts at the top; the crop is then scaled up ~1.6x so the text stays readable at feed size.
+async function shot(browser, repo, { dark = true, width = 780, height = 520 } = {}) {
   const p = parse(repo);
   if (!p) return null;
   const pg = await browser.newPage();
@@ -69,8 +71,23 @@ async function shot(browser, repo, { dark = true, width = 1280, height = 660 } =
       const box = (...qs) => { for (const q of qs) { const e = document.querySelector(q); if (e) { const r = e.getBoundingClientRect(); if (r.width && r.height) return { x: r.x, y: r.y + scrollY, w: r.width, h: r.height }; } } return null; };
       return {
         head: box("#repository-container-header", "#repo-title-component", "[itemprop=name]", "main"),
-        stars: box("#repo-stars-counter-star", ".js-social-count"),
-        about: box(".Layout-sidebar .BorderGrid-cell p.f4", ".Layout-sidebar p.f4", ".Layout-sidebar .BorderGrid-cell p"),
+        // the About text: the smallest visible element that holds the start of the repo description
+        about: (() => {
+          const og = (document.querySelector('meta[property="og:description"]') || {}).content || "";
+          const want = og.replace(/\s+-\s+[^\s]+\/[^\s]+$/, "").trim().slice(0, 28);
+          if (!want) return null;
+          let best = null;
+          for (const e of document.querySelectorAll("p,span,div")) {
+            if (!e.textContent || !e.textContent.includes(want) || e.children.length > 3) continue;
+            const r = e.getBoundingClientRect();
+            if (!r.width || !r.height || r.height > 260) continue;
+            if (!best || r.width * r.height < best.w * best.h) best = { x: r.x, y: r.y + scrollY, w: r.width, h: r.height };
+          }
+          return best;
+        })(),
+        // star and fork counts as GitHub prints them on the page (used when the API is not reachable)
+        stars: (document.querySelector("#repo-stars-counter-star") || {}).title || null,
+        forks: (document.querySelector("#repo-network-counter") || {}).title || null,
       };
     });
     const top = Math.max(0, (geo.head ? geo.head.y : 64) - 8);
@@ -78,7 +95,8 @@ async function shot(browser, repo, { dark = true, width = 1280, height = 660 } =
     const buf = await pg.screenshot({ type: "png", clip });
     const rel = (b) => (b ? { x: b.x, y: b.y - top, w: b.w, h: b.h } : null);
     const inside = (b) => b && b.y >= 0 && b.y + b.h <= height ? b : null;
-    return { src: `data:image/png;base64,${Buffer.from(buf).toString("base64")}`, w: width, h: height, about: inside(rel(geo.about)), stars: inside(rel(geo.stars)) };
+    const num = (t) => (t ? Number(String(t).replace(/[^0-9]/g, "")) || null : null);
+    return { src: `data:image/png;base64,${Buffer.from(buf).toString("base64")}`, w: width, h: height, about: inside(rel(geo.about)), stars: num(geo.stars), forks: num(geo.forks) };
   } catch (e) {
     if (process.env.SHOT_DEBUG) {
       try {

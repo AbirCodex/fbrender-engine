@@ -405,7 +405,7 @@ SC.proof = (sc, X, S, D) => {
   html += `</div></div></div>`;
   const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:14,transformPerspective:1600},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
   const tz = S + 0.55, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
-  const zm = sc.zoom || (b ? Math.max(1, Math.min(1.22, (fw * 0.92) / b.w)) : 1);
+  const zm = sc.zoom || (b && b.w < fw * 0.6 ? Math.min(1.22, (fw * 0.85) / b.w) : 1.04);
   if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${r3(zm)},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
     `tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.35},${r3(tz + zd * 0.6)});`,
     `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.7)});`);

@@ -41,6 +41,9 @@ async function pageShot(browser, url, find, { dark = false, width = 430, height 
     await new Promise((r) => setTimeout(r, 2500));
     // cookie and sign-up layers are not part of the page's content
     await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true]{display:none!important}" });
+    // "@og": the page's own summary line (a GitHub repo's About text)
+    if (find === "@og") find = await pg.evaluate(() => ((document.querySelector('meta[property="og:description"]') || {}).content || "").replace(/\s+-\s+\S+\/\S+$/, "").split(/(?<=\.)\s/)[0]);
+    const counts = await pg.evaluate(() => ({ stars: (document.querySelector("#repo-stars-counter-star") || {}).title || null, forks: (document.querySelector("#repo-network-counter") || {}).title || null }));
     // the exact words: a text Range over the page's text nodes, so the marker sits under those words only
     const hit = await pg.evaluate((want) => {
       const norm = (x) => String(x || "").replace(/\s+/g, " ").toLowerCase();
@@ -68,7 +71,8 @@ async function pageShot(browser, url, find, { dark = false, width = 430, height 
     const top = hit ? Math.max(0, Math.min(hit.y - height * 0.38, docH - height)) : 0;
     const buf = await pg.screenshot({ type: "png", clip: { x: 0, y: top, width, height: Math.min(height, Math.max(400, docH - top)) } });
     const box = hit ? { x: hit.x, y: hit.y - top, w: hit.w, h: hit.h } : null;
-    return { buf: Buffer.from(buf), w: width, h: Math.min(height, Math.max(400, docH - top)), box, host: new URL(url).hostname.replace(/^www\./, ""), found: !!hit };
+    const n = (t) => (t ? Number(String(t).replace(/[^0-9]/g, "")) || null : null);
+    return { buf: Buffer.from(buf), w: width, h: Math.min(height, Math.max(400, docH - top)), box, host: new URL(url).hostname.replace(/^www\./, ""), found: !!hit, stars: n(counts.stars), forks: n(counts.forks) };
   } catch (e) {
     return null;
   } finally { await pg.close().catch(() => {}); }
@@ -85,12 +89,12 @@ async function prepare(scenes, { dark = false } = {}) {
       if (sc.type !== "proof") { out.push(sc); continue; }
       const s = { ...sc };
       if (s.kind === "repo" || (!s.url && s.repo)) {
-        const shot = await repoKit.shot(b, s.repo, { dark, width: 430, height: 860, mobile: true });
+        const p = repoKit.parse(s.repo);
         s._repo = await repoKit.data(s.repo);
-        if (shot) {
-          s._shot = { buf: Buffer.from(shot.src.split(",")[1], "base64"), w: shot.w, h: shot.h, box: shot.about, host: `github.com/${repoKit.parse(s.repo).owner}/${repoKit.parse(s.repo).name}`, found: !!shot.about };
-          if (!s._repo && shot.stars != null) s._repo = { stars: shot.stars, forks: shot.forks };
-        }
+        const first = s._repo && s._repo.desc ? s._repo.desc.split(/(?<=\.)\s/)[0] : "@og";
+        s._shot = p ? await pageShot(b, `https://github.com/${p.owner}/${p.name}`, s.find || first, { dark }) : null;
+        if (s._shot) s._shot.host = `github.com/${p.owner}/${p.name}`;
+        if (!s._repo && s._shot && s._shot.stars != null) s._repo = { stars: s._shot.stars, forks: s._shot.forks };
       } else {
         s._shot = await pageShot(b, s.url, s.find, { dark });
       }

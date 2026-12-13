@@ -52,13 +52,13 @@ async function data(repo) {
 // dark mode as the poster. Returns the picture and where the About text and the star counter sit inside it.
 // The page is opened at a narrow (tablet/phone) width, where GitHub puts the repo name, the About text, the topics
 // and the star/fork counts at the top; the crop is then scaled up ~1.6x so the text stays readable at feed size.
-async function shot(browser, repo, { dark = true, width = 780, height = 520 } = {}) {
+async function shot(browser, repo, { dark = true, width = 780, height = 520, mobile = false } = {}) {
   const p = parse(repo);
   if (!p) return null;
   const pg = await browser.newPage();
   try {
-    await pg.setUserAgent(UA);
-    await pg.setViewport({ width, height: 1100, deviceScaleFactor: 2 });
+    await pg.setUserAgent(mobile ? "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" : UA);
+    await pg.setViewport({ width, height: 1100, deviceScaleFactor: mobile ? 3 : 2, isMobile: mobile, hasTouch: mobile });
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
     await pg.goto(`https://github.com/${p.owner}/${p.name}`, { waitUntil: "domcontentloaded", timeout: 45000 });
     // GitHub changes its markup from time to time: accept any of the known repo-header anchors

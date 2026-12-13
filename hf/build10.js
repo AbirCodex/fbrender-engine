@@ -392,7 +392,7 @@ SC.end = (sc, X, S, D) => {
 SC.proof = (sc, X, S, D) => {
   const id = X.id, sh = sc._shot, d = sc._repo || {};
   if (!sh) return SC.logo({ brand: sc.kind === "repo" || sc.repo ? "github" : undefined, icon: "magnifying-glass-tilted-left", label: sc.label || sc.repo || "" }, X, S, D);
-  const fw = 920, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 720), bar = 66, wx = (W - fw) / 2, wy = STAGE.top + 10;
+  const fw = 900, k = fw / sh.w, ih = Math.round(sh.h * k), wh = Math.min(ih, 820), bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 20;
   const b = sh.box ? { x: sh.box.x * k, y: sh.box.y * k, w: sh.box.w * k, h: sh.box.h * k } : null;
   const off = b ? Math.max(0, Math.min(ih - wh, b.y + b.h / 2 - wh * 0.45)) : 0;
   const ox = b ? b.x + b.w / 2 : fw / 2, oy = b ? b.y + b.h / 2 : wh / 2 + off;
@@ -401,11 +401,12 @@ SC.proof = (sc, X, S, D) => {
   let html = `<div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
     <div class="pbar3"><i></i><i></i><i></i><span class="purl">${lock}<b>${esc(sh.host)}</b></span></div>
     <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px;top:${-Math.round(off)}px;transform-origin:${Math.round(ox)}px ${Math.round(oy)}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
-  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 12)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 24)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 6)}px;top:${Math.round(b.y + b.h - 8)}px;width:${Math.round(b.w + 12)}px"></div>`;
+  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 12)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 24)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h)}px;width:${Math.round(b.w + 8)}px"></div>`;
   html += `</div></div></div>`;
   const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:14,transformPerspective:1600},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
   const tz = S + 0.55, zd = Math.max(0.8, Math.min(1.6, D * 0.42));
-  if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${sc.zoom || 1.3},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
+  const zm = sc.zoom || (b ? Math.max(1, Math.min(1.22, (fw * 0.92) / b.w)) : 1);
+  if (b) tl.push(`tl.fromTo("#${id}z",{scale:1},{scale:${r3(zm)},duration:${r3(zd)},ease:"power2.inOut"},${r3(tz)});`,
     `tl.fromTo("#${id}s",{opacity:0},{opacity:1,duration:.35},${r3(tz + zd * 0.6)});`,
     `tl.fromTo("#${id}m",{scaleX:0},{scaleX:1,duration:.45,ease:"power2.out"},${r3(tz + zd * 0.7)});`);
   const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.22 }];

@@ -401,7 +401,7 @@ SC.proof = (sc, X, S, D) => {
   let html = `<div class="pwin" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh + bar}px">
     <div class="pbar3"><i></i><i></i><i></i><span class="purl">${lock}<b>${esc(sh.host)}</b></span></div>
     <div class="pview" style="height:${wh}px"><div class="pzoom" id="${id}z" style="width:${fw}px;height:${ih}px;top:${-Math.round(off)}px;transform-origin:${Math.round(ox)}px ${Math.round(oy)}px"><img src="${src}" style="width:${fw}px;height:${ih}px">`;
-  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 12)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 24)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h)}px;width:${Math.round(b.w + 8)}px"></div>`;
+  if (b) html += `<div class="pspot" id="${id}s" style="left:${Math.round(b.x - 18)}px;top:${Math.round(b.y - 10)}px;width:${Math.round(b.w + 36)}px;height:${Math.round(b.h + 20)}px"></div><div class="pmark" id="${id}m" style="left:${Math.round(b.x - 4)}px;top:${Math.round(b.y + b.h)}px;width:${Math.round(b.w + 8)}px"></div>`;
   html += `</div></div></div>`;
   const tl = [`tl.fromTo("#${id}w",{opacity:0,y:160,rotationX:14,transformPerspective:1600},{opacity:1,y:0,rotationX:0,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`];
   const tz = S + 0.55, zd = Math.max(0.8, Math.min(1.6, D * 0.42));

@@ -22,6 +22,7 @@ const voiceover = [
   fs.mkdirSync(out, { recursive: true });
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "voiced-"));
   const spec = { ...live_bn, voiceover, captions: undefined };
-  const r = await renderReelHF({ spec, voiceWav: path.join(__dirname, "bn_sample.wav"), work, out: path.join(out, "sample_bn_voiced.mp4") });
+  const r = await renderReelHF({ spec, voiceWav: path.join(__dirname, "bn_sample.wav"), work, out: path.join(out, "sample_bn_voiced_v2.mp4") });
+  fs.copyFileSync(path.join(work, "vo.wav"), path.join(out, "vo_clean_v2.wav"));
   console.log("ok", JSON.stringify({ total: r.total, style: r.style, voice: r.voice }));
 })().catch((e) => { console.error(String(e.stderr || e.message || e).slice(-3000)); process.exit(1); });

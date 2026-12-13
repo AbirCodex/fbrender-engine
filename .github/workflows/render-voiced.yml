@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/test/voiced/**', '.github/workflows/render-voiced.yml']
+    paths: ['hf/test/voiced/**', 'audio.js', '.github/workflows/render-voiced.yml']
 
 permissions:
   contents: write

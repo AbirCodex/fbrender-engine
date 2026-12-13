@@ -1,27 +1,47 @@
 // Voice-over clean-up, line/word timing and the final mix, all with ffmpeg (no extra services).
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
 const ff = (args) => execFileSync("ffmpeg", ["-hide_banner", "-y", ...args], { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 });
-const ffErr = (args) => { try { return execFileSync("ffmpeg", ["-hide_banner", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 }); } catch (e) { return String(e.stderr || ""); } };
+// ffmpeg writes its analysis (silencedetect, ebur128) to stderr, also when it succeeds. Dec 13 2026: this used to
+// return stdout on success, so pauses() always found none and align() split lines by character share alone.
+const ffErr = (args) => String(spawnSync("ffmpeg", ["-hide_banner", ...args], { encoding: "utf8", maxBuffer: 64e6 }).stderr || "");
 const duration = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim());
 const SFX = path.join(__dirname, "public", "sfx");
 
-// Trim head/tail silence, cap long pauses at 0.35 s, de-rumble, gentle compression, broadcast loudness.
+// Trim head/tail silence, de-rumble, gentle compression, broadcast loudness. Pauses inside the speech are kept as the
+// voice said them, except a pause over 0.9 s, which is cut to 0.6 s with short fades at the joins (no clicks).
+// Dec 13 2026: the old in-filter pause cap (silenceremove stop_periods=-1) squeezed far more on the renderer image's
+// ffmpeg 5.1 than on newer builds, which rushed the voice (27.1 s of speech came out about 23.5 s, no breath between
+// sentences). The pause cap is now done here, the same on every ffmpeg.
 function cleanVoice(inWav, outWav) {
+  const trimmed = outWav.replace(/\.wav$/, "") + ".trim.wav";
   ff(["-i", inWav, "-af", [
     "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05",
-    "areverse", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15", "areverse",
-    "silenceremove=stop_periods=-1:stop_duration=0.6:stop_threshold=-45dB:stop_silence=0.35",
-    "highpass=f=75", "acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=2",
-    "loudnorm=I=-16:TP=-1.5:LRA=7",
-  ].join(","), "-ar", "48000", "-ac", "1", outWav]);
+    "areverse", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2", "areverse",
+  ].join(","), "-ar", "48000", "-ac", "1", trimmed]);
+  const dur = duration(trimmed);
+  const keep = [];
+  let at = 0;
+  for (const p of pauses(trimmed, 0.9)) {
+    const mid = (p.start + p.end) / 2;
+    keep.push([at, Math.min(mid, p.start + 0.3)]);
+    at = Math.max(mid, p.end - 0.3);
+  }
+  keep.push([at, dur]);
+  const chain = "highpass=f=75,acompressor=threshold=-21dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=8";
+  if (keep.length === 1) ff(["-i", trimmed, "-af", chain, "-ar", "48000", "-ac", "1", outWav]);
+  else {
+    const parts = keep.map(([a, b], i) => `[0:a]atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, b - a - 0.015).toFixed(3)}:d=0.015[s${i}]`);
+    ff(["-i", trimmed, "-filter_complex", `${parts.join(";")};${keep.map((_, i) => `[s${i}]`).join("")}concat=n=${keep.length}:v=0:a=1,${chain}[o]`, "-map", "[o]", "-ar", "48000", "-ac", "1", outWav]);
+  }
+  try { fs.unlinkSync(trimmed); } catch (e) {}
   return duration(outWav);
 }
 
-function pauses(wav) {
-  const log = ffErr(["-i", wav, "-af", "silencedetect=noise=-38dB:d=0.16", "-f", "null", "-"]);
+function pauses(wav, minSec = 0.16) {
+  const log = ffErr(["-i", wav, "-af", `silencedetect=noise=-38dB:d=${minSec}`, "-f", "null", "-"]);
   const out = [];
   let s = null;
   for (const line of log.split("\n")) {

@@ -25,7 +25,7 @@ const FONTS = path.join(__dirname, "..", "node_modules", "@fontsource");
 const FAMILY = {
   EN: {
     fonts: [["Inter Tight", "inter-tight/files/inter-tight-latin-800-normal.woff2", 800], ["Inter", "inter/files/inter-latin-600-normal.woff2", 600], ["Instrument Serif", "instrument-serif/files/instrument-serif-latin-400-italic.woff2", 400, "italic"]],
-    big: "'Inter Tight',sans-serif", small: "'Inter',sans-serif", accent: "'Instrument Serif',serif", ls: "-.045em", lh: 0.98,
+    big: "'Inter Tight',sans-serif", small: "'Inter',sans-serif", accent: "'Instrument Serif',serif", ls: "-.032em", lh: 1.0,
     themes: [
       { name: "ink", dark: true, bg: "#0B0F1A", bg2: "#17203A", fg: "#F5F7FF", mute: "#A3ACC6", accents: ["#7C9CFF", "#5FD4E8", "#C4B5FD"] },
       { name: "cloud", dark: false, bg: "#F0EEE9", bg2: "#FBFAF7", fg: "#111827", mute: "#565C6B", accents: ["#0F5C63", "#6D28D9", "#1D4ED8"] },
@@ -106,7 +106,7 @@ function graphic(s, page) {
   }
   if (s.bars) { // one comparison: the bar that tells the story glows in the accent, the rest stays quiet
     const max = Math.max(...s.bars.map((x) => x.value));
-    const bars = s.bars.map((b) => `<div class="bar${b.hi ? " hi" : ""}"><em>${esc(bnDigits(page, b.text || b.value))}</em><b style="height:${Math.round((b.value / max) * 100)}%"></b><i>${esc(b.label)}</i></div>`).join("");
+    const bars = s.bars.map((b) => `<div class="bar${b.hi ? " hi" : ""}"><em>${esc(bnDigits(page, b.text || b.value))}</em><b style="height:${Math.round((b.value / max) * 430)}px"></b><i>${esc(b.label)}</i></div>`).join("");
     const delta = s.delta ? `<div class="delta glass"><span>${esc(bnDigits(page, s.delta))}</span></div>` : "";
     return `<div class="g stat"><div class="bars">${bars}</div>${delta}</div>`;
   }
@@ -163,7 +163,8 @@ body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg);color:var(-
 .tag i{width:18px;height:18px;border-radius:50%;background:var(--a);box-shadow:0 0 0 8px color-mix(in srgb,var(--a) 22%,transparent)}
 .count{position:absolute;right:${M}px;top:${SAFE_TOP + 22}px;font:700 ${SMALL}px/1 ${F.small};letter-spacing:.02em}.count span{color:var(--mute)}
 #main{position:absolute;left:${M}px;right:${M}px;top:${top ? SAFE_TOP + 170 : SAFE_TOP + 60}px;bottom:${H - SAFE_BOT}px;display:flex;flex-direction:${!busy && opts.flip ? "column-reverse" : "column"};justify-content:center;gap:${busy ? 64 : 86}px;${s.center ? "align-items:center;text-align:center;" : ""}}
-h1{font:800 ${busy ? 104 : 132}px/${F.lh} ${F.big};letter-spacing:${F.ls};text-wrap:balance;font-feature-settings:'ss01','cv11'}
+h1{font:800 ${busy ? 104 : 132}px/${F.lh} ${F.big};letter-spacing:${F.ls};text-wrap:balance;word-spacing:.06em;font-feature-settings:'ss01','cv11'}
+h1 .k{white-space:nowrap}
 h1 .k{font-style:normal;color:var(--at);${F.accent ? `font-family:${F.accent};font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.12em;line-height:.9;` : ""}${accentText ? "" : "text-decoration:underline;text-decoration-color:var(--a);text-decoration-thickness:.12em;text-underline-offset:.12em;"}}
 .g{position:relative;width:100%}
 .ui .video{position:relative;height:640px;border-radius:44px;overflow:hidden;background:linear-gradient(160deg,#1a2238,#0b0f1a)}
@@ -179,7 +180,7 @@ h1 .k{font-style:normal;color:var(--at);${F.accent ? `font-family:${F.accent};fo
 .stat{display:flex;align-items:flex-end;gap:40px}
 .bars{flex:1;height:600px;display:flex;align-items:flex-end;gap:48px}
 .bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:22px}
-.bar b{width:100%;border-radius:28px 28px 10px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 22%,transparent),color-mix(in srgb,var(--fg) 8%,transparent));border:2px solid var(--edge)}
+.bar b{flex:0 0 auto;width:100%;border-radius:28px 28px 10px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 22%,transparent),color-mix(in srgb,var(--fg) 8%,transparent));border:2px solid var(--edge)}
 .bar.hi b{background:linear-gradient(180deg,var(--a),color-mix(in srgb,var(--a) 55%,var(--bg)));border:0;box-shadow:0 30px 80px -20px color-mix(in srgb,var(--a) 70%,transparent)}
 .bar em{font:800 ${SMALL + 18}px/1 ${F.big};font-style:normal;letter-spacing:-.02em;color:var(--mute)}.bar.hi em{color:var(--at)}
 .bar i{font:600 ${SMALL}px/1 ${F.small};font-style:normal;color:var(--mute)}
@@ -193,7 +194,7 @@ h1 .k{font-style:normal;color:var(--at);${F.accent ? `font-family:${F.accent};fo
 .good{border-color:color-mix(in srgb,var(--a) 60%,transparent)!important}
 .good .mk{background:var(--a);color:${onA};box-shadow:0 0 0 14px color-mix(in srgb,var(--a) 18%,transparent),0 30px 60px -20px color-mix(in srgb,var(--a) 80%,transparent)}
 .step{display:flex;align-items:center;justify-content:space-between}
-.sn{font:800 460px/.78 ${F.big};letter-spacing:-.07em;background:linear-gradient(170deg,var(--a),color-mix(in srgb,var(--a) 35%,var(--bg)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sn{font:800 460px/.78 ${F.big};letter-spacing:-.07em;background:linear-gradient(170deg,var(--a),color-mix(in srgb,var(--a) 70%,${D ? "#ffffff" : "#000000"}));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ic{width:500px;height:500px;position:relative}.ic svg{width:100%;height:100%;position:relative;filter:drop-shadow(0 40px 50px rgba(0,0,0,${D ? 0.5 : 0.22}))}
 .halo::before{content:"";position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) ${D ? 34 : 22}%,transparent),transparent)}
 .hero{display:flex;justify-content:${s.center ? "center" : "flex-start"}}

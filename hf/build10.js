@@ -427,7 +427,7 @@ SC.proof = (sc, X, S, D) => {
       if (j === 2 && d.forks == null) return;
       const t = tc + (j - 1) * 0.18;
       tl.push(`tl.fromTo("#${id}c${j}",{opacity:0,y:60,scale:.8},{opacity:1,y:0,scale:1,duration:.5,ease:"back.out(1.8)"},${r3(t)});`, `odo("#${id}n${j}",${r3(t + 0.1)},1.2,"EN");`,
-        `tl.fromTo("#${id}p${j}",{opacity:.9,scale:1},{opacity:0,scale:1.5,duration:.6,ease:"power2.out"},${r3(t + 1.35)});`);
+        `tl.fromTo("#${id}p${j}",{opacity:.9,scale:1},{opacity:0,scale:1.5,duration:.6,ease:"power2.out",immediateRender:false},${r3(t + 1.35)});`);
       sfx.push({ name: "pop", at: t, vol: 0.26 }, { name: "tick", at: t + 1.3, vol: 0.22 });
     });
   }
@@ -604,7 +604,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .pchip>i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}.pchip svg{width:40px;height:40px}.pst{color:#F5B301}.pfk{color:var(--a)}
 .pnum{display:flex;flex-direction:column;gap:6px}.pnum b{font-size:58px;font-weight:800;line-height:1;color:var(--fg);letter-spacing:-.01em}.pnum em{font-style:normal;font-size:24px;font-weight:600;color:var(--dim);line-height:1}
 .pulse{position:absolute;inset:-2px;border-radius:28px;border:3px solid var(--a);opacity:0;pointer-events:none}
-.odo{display:inline-block}.odc{display:inline-block;height:1em;line-height:1;overflow:hidden;vertical-align:top}.ods{display:flex;flex-direction:column}.ods span{display:block;height:1em;line-height:1}.odx{display:inline-block;line-height:1}
+.odo{display:inline-block}.odc{display:inline-block;height:1.15em;line-height:1.15em;overflow:hidden;vertical-align:top}.ods{display:flex;flex-direction:column}.ods span{display:block;height:1.15em;line-height:1.15em}.odx{display:inline-block;line-height:1.15em;vertical-align:top}
 .burst{position:absolute;width:0;height:0}.burst i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--a);opacity:0}.burst i:nth-child(even){background:var(--b);width:12px;height:12px;left:-6px;top:-6px}
 .axis{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;height:5px;border-radius:3px;background:var(--fg);opacity:.4}
 .bar{position:absolute;border-radius:22px 22px 6px 6px;background:var(--dim);transform-origin:50% 100%}.bar.hi{background:linear-gradient(180deg,var(--a),var(--b))}
@@ -664,7 +664,7 @@ function odo(sel, at, dur, page) {
 // small dots flying out when a number lands
 function burst(sel, at) {
   var dots = document.querySelectorAll(sel + " i");
-  dots.forEach(function (e, k) { var a = (k / dots.length) * Math.PI * 2, r = 200 + (k % 3) * 60; tl.fromTo(e, { x: 0, y: 0, opacity: 1, scale: 1 }, { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.7, opacity: 0, scale: .3, duration: .7, ease: "power3.out" }, at); });
+  dots.forEach(function (e, k) { var a = (k / dots.length) * Math.PI * 2, r = 200 + (k % 3) * 60; tl.fromTo(e, { x: 0, y: 0, opacity: 1, scale: 1 }, { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.7, opacity: 0, scale: .3, duration: .7, ease: "power3.out", immediateRender: false }, at); });
 }
 function typeOn(sel, at, dur) {
   var el = document.querySelector(sel); if (!el) return;

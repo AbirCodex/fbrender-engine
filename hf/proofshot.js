@@ -42,8 +42,11 @@ async function pageShot(browser, url, find, { dark = false, width = 390, view = 
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
     await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     await new Promise((r) => setTimeout(r, 2500));
-    // cookie and sign-up layers, sticky bars: not part of the page's content, and a sticky bar would repeat in the strip
-    await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true]{display:none!important}" });
+    // v13: wait for web fonts and lazy images in view, so text is never caught in a fallback font or half loaded
+    await pg.evaluate(() => Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 4000))])).catch(() => {});
+    await pg.evaluate(() => Promise.race([Promise.all([...document.images].filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight * 3).map((i) => new Promise((r) => { i.onload = i.onerror = r; }))), new Promise((r) => setTimeout(r, 3000))])).catch(() => {});
+    // cookie and sign-up layers, chat bubbles, newsletter pop-ups, sticky bars: not part of the page's content
+    await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true],[role=dialog],[id*=onetrust i],[class*=onetrust i],#CybotCookiebotDialog,[id*=intercom i],[class*=intercom i],[id*=drift-widget i],#hubspot-messages-iframe-container,.crisp-client,[class*=newsletter-popup i],[class*=modal-backdrop i]{display:none!important}html,body{overflow:visible!important}*{caret-color:transparent!important}" });
     if (/(^|\.)github\.com$/.test(new URL(url).hostname)) await pg.addStyleTag({ content: "header.HeaderMktg,.js-header-wrapper,#js-flash-container,.flash-full,.js-notice,.signup-prompt-bg{display:none!important}" });
     await pg.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("position", "static", "important"); } });
     if (find === "@og") find = await pg.evaluate(() => ((document.querySelector('meta[property="og:description"]') || {}).content || "").replace(/\s+-\s+\S+\/\S+$/, "").split(/(?<=\.)\s/)[0]);

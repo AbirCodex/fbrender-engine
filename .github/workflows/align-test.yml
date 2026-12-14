@@ -38,6 +38,15 @@ jobs:
             "'
           head -c 600 out/onnx_bn.json; echo
           docker image ls fbrender:test
+      - name: Time an English voice (espeak test voice) in the image
+        run: |
+          sudo apt-get install -y -qq espeak-ng >/dev/null
+          espeak-ng -v en-us -s 165 -w out/en_test.wav "$(tr '\n' ' ' < hf/test/align/en_lines.txt)"
+          docker run --rm -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/out:/out" fbrender:test sh -c '
+            python3 -c "import json;print(json.dumps(open(\"hf/test/align/en_lines.txt\").read().strip().split(\"\n\")))" > /tmp/e.json &&
+            python3 aligner/align.py /out/en_test.wav /tmp/e.json en > /out/onnx_en.json' 
+          head -c 900 out/onnx_en.json; echo
+          ffmpeg -v info -i out/en_test.wav -af silencedetect=n=-35dB:d=0.2 -f null - 2>&1 | grep silence_end | head
       - name: Save to the v13-align branch
         if: always()
         run: |

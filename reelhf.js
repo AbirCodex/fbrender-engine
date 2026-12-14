@@ -1,6 +1,35 @@
 // One reel on the HyperFrames engine: clean voice -> timings -> HTML -> render -> mix.
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
 const run = require("util").promisify(execFile);
+const os = require("os");
+
+// Dec 14 2026: a render that ran past its time limit was killed, but its headless Chrome windows kept running for
+// hours and slowed every later render on the 2-core server. HyperFrames now runs in its own process group, and the
+// whole group is stopped when the render ends, fails or runs out of time, so nothing is left behind.
+function runGroup(cmd, args, opts) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", err = "", timedOut = false;
+    const keep = (s, d) => (s + d).slice(-20000);
+    child.stdout.on("data", (d) => { out = keep(out, d); });
+    child.stderr.on("data", (d) => { err = keep(err, d); });
+    const stopAll = () => { try { process.kill(-child.pid, "SIGKILL"); } catch (e) { /* group already gone */ } };
+    const timer = setTimeout(() => { timedOut = true; stopAll(); }, opts.timeout);
+    child.on("error", (e) => { clearTimeout(timer); stopAll(); reject(e); });
+    // "exit", not "close": a leftover Chrome helper can hold the output pipe open long after the CLI is done
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      stopAll(); // Chrome helpers that outlive the CLI
+      if (code === 0 && !timedOut) return resolve({ stdout: out, stderr: err });
+      const e = new Error((timedOut ? "render ran past " + Math.round(opts.timeout / 6000) / 10 + " min and was stopped" : "render failed (exit " + code + ")") + "\n" + err.slice(-1500));
+      e.killed = timedOut; e.code = code;
+      reject(e);
+    });
+  });
+}
+// 2 workers on a 2-core server roughly halves a render; HF_WORKERS on the server still wins.
+const HF_WORKERS = process.env.HF_WORKERS || String(Math.max(1, Math.min(2, os.cpus().length)));
+const HF_TIMEOUT_MS = Number(process.env.HF_TIMEOUT_MIN || 25) * 60 * 1000;
 const fs = require("fs");
 const path = require("path");
 const { build, TRANSITIONS, gap } = require("./hf/build");
@@ -86,7 +115,7 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   const { total, variant } = built;
   if (use10 && built.style) RECENT[spec.page] = [...(RECENT[spec.page] || []), built.style].slice(-6);
   const silent = path.join(work, "silent.mp4");
-  await run(HF, ["render", "-o", silent, "-w", process.env.HF_WORKERS || "1", "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 15 * 60 * 1000, maxBuffer: 64e6 });
+  await runGroup(HF, ["render", "-o", silent, "-w", HF_WORKERS, "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: HF_TIMEOUT_MS });
   mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
   return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines, timing: timing.method, timing_score: timing.score }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }

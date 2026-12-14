@@ -1,0 +1,64 @@
+# Dec 14 2026: live reels were being stopped at 15 min on the 2-core server and left Chrome running behind them.
+# This renders the voiced sample in a container held to 2 CPUs and 5 GB (like the VPS), times it with 1 and 2
+# workers, then forces a time-out and checks that no Chrome process is left. Results go to the v13-speed branch.
+name: Reel render speed and cleanup test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v9-explainer]
+    paths: ['reelhf.js', '.github/workflows/render-speed.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build renderer image
+        run: docker build -t fbrender:test .
+      - name: Start a 2-CPU, 5 GB container
+        run: |
+          mkdir -p out
+          docker run -d --name r --cpus=2 --memory=5g -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" --entrypoint sleep fbrender:test 7200
+      - name: Render with 2 workers
+        run: |
+          s=$(date +%s)
+          docker exec -e HF_WORKERS=2 r node hf/test/voiced/render_voiced.js /out/w2 > out/w2.log 2>&1 || echo "FAILED" >> out/w2.log
+          echo "workers=2 seconds=$(( $(date +%s) - s ))" | tee -a out/result.txt
+          tail -n 3 out/w2.log | cut -c1-400 | tee -a out/result.txt
+          echo "chrome left after w2: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+      - name: Render with 1 worker
+        run: |
+          s=$(date +%s)
+          docker exec -e HF_WORKERS=1 r node hf/test/voiced/render_voiced.js /out/w1 > out/w1.log 2>&1 || echo "FAILED" >> out/w1.log
+          echo "workers=1 seconds=$(( $(date +%s) - s ))" | tee -a out/result.txt
+          tail -n 3 out/w1.log | cut -c1-400 | tee -a out/result.txt
+          echo "chrome left after w1: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+      - name: Forced time-out leaves nothing behind
+        run: |
+          docker exec -e HF_TIMEOUT_MIN=0.75 r node hf/test/voiced/render_voiced.js /out/to > out/to.log 2>&1 || true
+          head -c 300 out/to.log | tee -a out/result.txt; echo | tee -a out/result.txt
+          sleep 3
+          echo "chrome left after time-out: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+      - name: Contact sheet
+        if: always()
+        run: |
+          f=$(ls out/w2/*.mp4 2>/dev/null | head -n1); [ -n "$f" ] && docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/w2/$(basename "$f")" -vf "fps=1,scale=360:-1,tile=6x5" -frames:v 1 /out/w2_sheet.png || true
+          rm -f out/*/*.wav
+      - name: Save to the v13-speed branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan v13-speed-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/out/* .
+          git add -A
+          git commit -qm "Speed test from ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:v13-speed

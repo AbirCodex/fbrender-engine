@@ -1,11 +1,11 @@
 # CTC forced alignment with a Bangla wav2vec2 model (Apache-2.0): known script + voice -> each word's start/end.
 import json, sys, time, re, unicodedata
 import torch, torchaudio
-from transformers import AutoProcessor, AutoModelForCTC
+from transformers import Wav2Vec2Processor, AutoModelForCTC
 wav, txt, out, model_id = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 lines = [l.strip() for l in open(txt, encoding="utf-8") if l.strip()]
 t0 = time.time()
-proc = AutoProcessor.from_pretrained(model_id); model = AutoModelForCTC.from_pretrained(model_id).eval()
+proc = Wav2Vec2Processor.from_pretrained(model_id); model = AutoModelForCTC.from_pretrained(model_id).eval()
 load = time.time() - t0
 w, sr = torchaudio.load(wav); w = torchaudio.functional.resample(w.mean(0, keepdim=True), sr, 16000)
 t0 = time.time()

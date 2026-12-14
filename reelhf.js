@@ -1,7 +1,6 @@
 // One reel on the HyperFrames engine: clean voice -> timings -> HTML -> render -> mix.
 const { execFile, spawn } = require("child_process");
 const run = require("util").promisify(execFile);
-const os = require("os");
 
 // Dec 14 2026: a render that ran past its time limit was killed, but its headless Chrome windows kept running for
 // hours and slowed every later render on the 2-core server. HyperFrames now runs in its own process group, and the
@@ -27,8 +26,8 @@ function runGroup(cmd, args, opts) {
     });
   });
 }
-// 2 workers on a 2-core server roughly halves a render; HF_WORKERS on the server still wins.
-const HF_WORKERS = process.env.HF_WORKERS || String(Math.max(1, Math.min(2, os.cpus().length)));
+// Dec 14 test in a 2-CPU, 5 GB container: 1 worker 151 s, 2 workers 145 s, so 1 worker (less memory) stays the default.
+const HF_WORKERS = process.env.HF_WORKERS || "1";
 const HF_TIMEOUT_MS = Number(process.env.HF_TIMEOUT_MIN || 25) * 60 * 1000;
 const fs = require("fs");
 const path = require("path");

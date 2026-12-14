@@ -134,13 +134,14 @@ function syncBeats(X, S, D, items, lead = 0.25, tail = 0.6) {
   const out = [];
   let from = 0, last = S;
   items.forEach((it, k) => {
-    const want = keyOf(nameOf(it).split(/\s+/)[0]);
-    let hit = -1;
-    if (want.length >= 2) for (let j = from; j < ws.length; j++) {
-      const got = keyOf(ws[j].text);
+    // the item's content words (numbers are often written as digits but spoken as words, so they are skipped)
+    const wants = nameOf(it).split(/\s+/).map(keyOf).filter((w) => w.length >= 2 && !/[0-9০-৯]/.test(w));
+    const same = (got, want) => {
       const stem = Math.min(want.length, got.length, X.page === "BN" ? 3 : 4);
-      if (got && (got === want || got.startsWith(want) || want.startsWith(got) || (stem >= 3 && got.slice(0, stem) === want.slice(0, stem)))) { hit = j; break; }
-    }
+      return got === want || (got.length >= 3 && want.length >= 3 && (got.startsWith(want) || want.startsWith(got))) || (stem >= 3 && got.slice(0, stem) === want.slice(0, stem));
+    };
+    let hit = -1;
+    for (let j = from; j < ws.length && hit < 0; j++) { const got = keyOf(ws[j].text); if (got && wants.some((w) => same(got, w))) hit = j; }
     let t = hit >= 0 ? Math.max(S + 0.05, ws[hit].start - 0.08) : even[k];
     if (hit >= 0) from = hit + 1;
     t = Math.max(t, k ? last + 0.22 : S + 0.05);

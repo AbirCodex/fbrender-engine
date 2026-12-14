@@ -21,7 +21,7 @@ jobs:
           python-version: '3.11'
       - name: Install (CPU only)
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -q stable-ts faster-whisper
       - name: Align the Bangla sample
         run: |
@@ -37,7 +37,7 @@ jobs:
           git checkout --orphan v13-align-tmp
           git rm -rq --cached .
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp /tmp/out/* .
+          cp /tmp/out/* . 2>/dev/null || echo none > none.txt
           git add -A
           git commit -qm "Alignment test from ${GITHUB_SHA::7}"
           git push -qf origin HEAD:v13-align

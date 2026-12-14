@@ -23,27 +23,27 @@ jobs:
       - name: Start a 2-CPU, 5 GB container
         run: |
           mkdir -p out
-          docker run -d --name r --cpus=2 --memory=5g -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" --entrypoint sleep fbrender:test 7200
+          docker run -d --name rtest --cpus=2 --memory=5g -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" --entrypoint sleep fbrender:test 7200
       - name: Render with 2 workers
         run: |
           s=$(date +%s)
-          docker exec -e HF_WORKERS=2 r node hf/test/voiced/render_voiced.js /out/w2 > out/w2.log 2>&1 || echo "FAILED" >> out/w2.log
+          docker exec -e HF_WORKERS=2 rtest node hf/test/voiced/render_voiced.js /out/w2 > out/w2.log 2>&1 || echo "FAILED" >> out/w2.log
           echo "workers=2 seconds=$(( $(date +%s) - s ))" | tee -a out/result.txt
           tail -n 3 out/w2.log | cut -c1-400 | tee -a out/result.txt
-          echo "chrome left after w2: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+          echo "chrome left after w2: $(docker exec rtest sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
       - name: Render with 1 worker
         run: |
           s=$(date +%s)
-          docker exec -e HF_WORKERS=1 r node hf/test/voiced/render_voiced.js /out/w1 > out/w1.log 2>&1 || echo "FAILED" >> out/w1.log
+          docker exec -e HF_WORKERS=1 rtest node hf/test/voiced/render_voiced.js /out/w1 > out/w1.log 2>&1 || echo "FAILED" >> out/w1.log
           echo "workers=1 seconds=$(( $(date +%s) - s ))" | tee -a out/result.txt
           tail -n 3 out/w1.log | cut -c1-400 | tee -a out/result.txt
-          echo "chrome left after w1: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+          echo "chrome left after w1: $(docker exec rtest sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
       - name: Forced time-out leaves nothing behind
         run: |
-          docker exec -e HF_TIMEOUT_MIN=0.75 r node hf/test/voiced/render_voiced.js /out/to > out/to.log 2>&1 || true
+          docker exec -e HF_TIMEOUT_MIN=0.75 rtest node hf/test/voiced/render_voiced.js /out/to > out/to.log 2>&1 || true
           head -c 300 out/to.log | tee -a out/result.txt; echo | tee -a out/result.txt
           sleep 3
-          echo "chrome left after time-out: $(docker exec r sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
+          echo "chrome left after time-out: $(docker exec rtest sh -c 'ps -eo comm | grep -c chrome || true')" | tee -a out/result.txt
       - name: Contact sheet
         if: always()
         run: |

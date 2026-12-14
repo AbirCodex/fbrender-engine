@@ -35,6 +35,11 @@ BINDS="$(docker inspect -f '{{range .HostConfig.Binds}}{{.}} {{end}}' "$NAME")"
 OLDIMG="$(docker inspect -f '{{.Image}}' "$NAME")"
 [ -n "$KEY" ] || { echo "could not read the current key from the running container; stopping, nothing changed"; exit 1; }
 HOSTIP="${HOSTIP:-172.17.0.1}"; HOSTPORT="${HOSTPORT:-8080}"
+# v13 (Dec 2026, 8 GB / 2-core VPS): the renderer now also times every spoken word with a speech model, so a
+# container still held to the old 2 GB-era limit gets about 5 GB. FBRENDER_MEM=3g (any size) overrides it.
+HOSTMB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+if [ -n "${FBRENDER_MEM:-}" ]; then MEM="$FBRENDER_MEM"; SWAP="0"
+elif [ "${HOSTMB:-0}" -ge 6000 ] && [ "${MEM:-0}" != "0" ] && [ "${MEM:-0}" -lt 4000000000 ]; then MEM="5g"; SWAP="6g"; fi
 
 if [ "${1:-}" = "--rollback" ]; then
   docker image inspect fbrender:prev >/dev/null 2>&1 || { echo "no fbrender:prev image to go back to"; exit 1; }

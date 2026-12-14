@@ -61,7 +61,7 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   if (voiceWav) {
     cleanWav = path.join(work, "vo.wav");
     cleanVoice(voiceWav, cleanWav);
-    timing = align(spec.voiceover || [], cleanWav);
+    timing = align(spec.voiceover || [], cleanWav, spec.page === "EN" ? "en" : "bn");
     const total = timing.duration + VOICE_DELAY + END_HOLD;
     scenes = timeScenes(scenes, timing.lines, total);
     captions = timing.words.map((w) => ({ ...w, start: w.start + VOICE_DELAY, end: w.end + VOICE_DELAY }));
@@ -88,7 +88,7 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   const silent = path.join(work, "silent.mp4");
   await run(HF, ["render", "-o", silent, "-w", process.env.HF_WORKERS || "1", "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: 15 * 60 * 1000, maxBuffer: 64e6 });
   mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
-  return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
+  return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines, timing: timing.method, timing_score: timing.score }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }
 
 module.exports = { renderReelHF, timeScenes, sfxPlan, toV10 };

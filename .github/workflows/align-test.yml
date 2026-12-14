@@ -1,11 +1,13 @@
-# Compares word-level alignment engines on the Bangla sample voice (CPU, like the VPS). Results go to the v13-align branch.
+# Word-level voice timing (v13): builds the renderer image with the int8 ONNX speech models and times the Bangla
+# sample voice with aligner/align.py, next to the float reference (ctc_align.py) and the old pause estimate.
+# Results go to the v13-align branch.
 name: Alignment test
 
 on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/test/align/**', '.github/workflows/align-test.yml']
+    paths: ['aligner/**', 'hf/test/align/**', 'audio.js', 'Dockerfile', '.github/workflows/align-test.yml']
 
 permissions:
   contents: write
@@ -13,30 +15,34 @@ permissions:
 jobs:
   align:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install (CPU only)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q stable-ts faster-whisper transformers
-      - name: Align the Bangla sample
+      - name: Build renderer image (with speech models)
+        run: docker build -t fbrender:test . 2>&1 | tail -40
+      - name: Time the Bangla sample in the image
         run: |
           mkdir -p out
-          nproc; free -g
-          python hf/test/align/ctc_align.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/ctc_arijitx.json arijitx/wav2vec2-xls-r-300m-bengali || true
-          python hf/test/align/align_test.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/align_bn.json || true
-          ffmpeg -v info -i hf/test/voiced/bn_sample.wav -af silencedetect=n=-35dB:d=0.25 -f null - 2> out/silence.txt || true
+          docker run --rm -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/out:/out" fbrender:test sh -c '
+            python3 -c "import json;print(json.dumps(open(\"hf/test/align/bn_lines.txt\",encoding=\"utf-8\").read().strip().split(\"\n\"),ensure_ascii=False))" > /tmp/l.json &&
+            /usr/bin/time -v python3 aligner/align.py hf/test/voiced/bn_sample.wav /tmp/l.json bn > /out/onnx_bn.json 2> /out/onnx_time.txt;
+            node -e "
+              const {align,alignEstimate}=require(\"./audio\");
+              const lines=JSON.parse(require(\"fs\").readFileSync(\"/tmp/l.json\",\"utf8\"));
+              const a=align(lines,\"hf/test/voiced/bn_sample.wav\",\"bn\");
+              const e=alignEstimate(lines,\"hf/test/voiced/bn_sample.wav\");
+              require(\"fs\").writeFileSync(\"/out/audio_align.json\",JSON.stringify({method:a.method,score:a.score,lines:a.lines,estimate_lines:e.lines,words:a.words},null,1));
+              console.log(\"method\",a.method,\"score\",a.score);
+            "'
+          grep -E "Maximum resident|Elapsed" out/onnx_time.txt || true
+          head -c 600 out/onnx_bn.json; echo
+          docker image ls fbrender:test
       - name: Save to the v13-align branch
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          cp -r out /tmp/out
+          mkdir -p out && cp -r out /tmp/out
           git checkout --orphan v13-align-tmp
           git rm -rq --cached .
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +

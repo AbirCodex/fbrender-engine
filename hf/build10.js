@@ -123,6 +123,31 @@ const label = (X, text, x, y, w, id, size = 54, lines = 2) => {
 };
 // split a beat into n even moments for things that arrive one after another
 const beats = (S, D, n, lead = 0.25, tail = 0.6) => Array.from({ length: n }, (_, k) => S + lead + (k * Math.max(0.3, D - lead - tail)) / Math.max(1, n));
+// v13: an item lands on the word that names it. X.words holds this scene's spoken words with their real times
+// (forced alignment). An item whose name is not heard in the scene keeps its even beat; order is always kept.
+const keyOf = (t) => String(t || "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "");
+const nameOf = (it) => (typeof it === "string" ? it : it ? it.text || it.label || it.brand || it.name || it.icon || "" : "");
+function syncBeats(X, S, D, items, lead = 0.25, tail = 0.6) {
+  const n = Math.max(1, items.length), even = beats(S, D, n, lead, tail);
+  const ws = (X.words || []).filter((w) => w.start >= S - 0.05 && w.start < S + D - 0.2);
+  if (!ws.length) return even;
+  const out = [];
+  let from = 0, last = S;
+  items.forEach((it, k) => {
+    const want = keyOf(nameOf(it).split(/\s+/)[0]);
+    let hit = -1;
+    if (want.length >= 2) for (let j = from; j < ws.length; j++) {
+      const got = keyOf(ws[j].text);
+      const stem = Math.min(want.length, got.length, X.page === "BN" ? 3 : 4);
+      if (got && (got === want || got.startsWith(want) || want.startsWith(got) || (stem >= 3 && got.slice(0, stem) === want.slice(0, stem)))) { hit = j; break; }
+    }
+    let t = hit >= 0 ? Math.max(S + 0.05, ws[hit].start - 0.08) : even[k];
+    if (hit >= 0) from = hit + 1;
+    t = Math.max(t, k ? last + 0.22 : S + 0.05);
+    out.push(Math.min(t, S + D - 0.25)); last = out[k];
+  });
+  return out;
+}
 
 // ---------------------------------------------------------------- scenes (each returns {html, tl, sfx})
 const SC = {};
@@ -169,7 +194,7 @@ SC.logos = (sc, X, S, D) => {
   const n = items.length || 1, size = n <= 2 ? 330 : 280, tl = [], sfx = [];
   const pos = n <= 3 ? items.map((_, k) => [CX + (k - (n - 1) / 2) * (size + 50), STAGE.cy - 60]) : items.map((_, k) => [CX + (k % 2 ? 1 : -1) * (size / 2 + 30), STAGE.cy - 220 + Math.floor(k / 2) * (size + 70)]);
   let html = "";
-  const ts = beats(S, D, n, 0.15, 0.9);
+  const ts = syncBeats(X, S, D, items, 0.15, 0.9);
   items.forEach((it, k) => {
     const el = typeof it === "string" ? it : it;
     html += `<div class="hold" style="${at(pos[k][0], pos[k][1], size, size)}">${tile(X, el, size, `${id}t${k}`)}</div>`;
@@ -215,7 +240,7 @@ SC.orbit = (sc, X, S, D) => {
   html += `</div><div class="hold" style="${at(CX, cy, 300, 300)}">${tile(X, sc.center || sc.brand || { icon: "robot" }, 300, `${id}c`)}</div>`;
   if (sc.count !== undefined) html += `<div class="badge" id="${id}n" style="left:${CX + 80}px;top:${cy - 190}px">${esc(num(X.page, sc.count))}</div>`;
   if (sc.label) html += label(X, sc.label, CX, cy + R + 110, 900, `${id}l`, 56);
-  const ts = beats(S, D, n, 0.6, 0.6), tl = [enter(X, `#${id}c`, S + 0.1, 0.55), shine(`#${id}c`, S + 0.5),
+  const ts = syncBeats(X, S, D, items, 0.6, 0.6), tl = [enter(X, `#${id}c`, S + 0.1, 0.55), shine(`#${id}c`, S + 0.5),
     `tl.fromTo("#${id}o",{strokeDashoffset:1},{strokeDashoffset:0,duration:${r3(Math.min(1.2, D * 0.4))},ease:"power2.inOut"},${r3(S + 0.3)});`,
     `tl.fromTo("#${id}s",{rotation:-14},{rotation:10,duration:${r3(D)},ease:"none"},${r3(S)});`,
     `tl.fromTo("#${id}s .up",{rotation:14},{rotation:-10,duration:${r3(D)},ease:"none"},${r3(S)});`];
@@ -231,7 +256,7 @@ SC.points = (sc, X, S, D) => {
   const id = X.id, items = (sc.items || []).slice(0, 4).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
   const rowH = Math.min(200, (STAGE.bot - STAGE.top - 40) / n), y0 = STAGE.cy - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(150, rowH - 30);
   let html = "";
-  const ts = beats(S, D, n, 0.2, 0.5), tl = [], sfx = [];
+  const ts = syncBeats(X, S, D, items, 0.2, 0.5), tl = [], sfx = [];
   items.forEach((it, k) => {
     const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 66, 46);
     html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
@@ -272,7 +297,7 @@ SC.chart = (sc, X, S, D) => {
   let html = `<div class="axis" style="top:${base}px"></div>`;
   if (sc.icon || sc.brand) html += `<div class="hold" style="${at(SIDE + 70, STAGE.top + 60, 130, 130)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon }, 130, `${id}i`)}</div>`;
   if (sc.title || sc.label) html += label(X, sc.title || sc.label, CX + (sc.icon || sc.brand ? 80 : 0), STAGE.top + 25, 760, `${id}h`, 52, 1);
-  const ts = beats(S, D, n, 0.3, 1.0), tl = [], sfx = [];
+  const ts = syncBeats(X, S, D, vals.map((_, k) => ({ text: labels[k] || "" })), 0.3, 1.0), tl = [], sfx = [];
   if (sc.icon || sc.brand) tl.push(enter(X, `#${id}i`, S + 0.05, 0.4));
   if (sc.title || sc.label) tl.push(enter(X, `#${id}h`, S + 0.1, 0.4));
   vals.forEach((v, k) => {
@@ -299,7 +324,7 @@ SC.flow = (sc, X, S, D) => {
   const id = X.id, items = (sc.items || []).slice(0, 5).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
   const top = STAGE.top + 60, bot = STAGE.bot - 60, step = n > 1 ? (bot - top) / (n - 1) : 0, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
   let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
-  const ts = beats(S, D, n, 0.25, 0.5), tl = [], sfx = [];
+  const ts = syncBeats(X, S, D, items, 0.25, 0.5), tl = [], sfx = [];
   items.forEach((it, k) => {
     const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 68, 46);
     html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
@@ -565,7 +590,7 @@ function build(spec, dir, opts = {}) {
   let html = "";
   scenes.forEach((sc, i) => {
     const S = starts[i], D = Math.max(1.2, Number(sc.sec) || 3), E = r3(S + D);
-    const X = { ...X0, id: `s${i}`, i };
+    const X = { ...X0, id: `s${i}`, i, words: (spec.captions || []).filter((w) => w.start >= S - 0.05 && w.start < E) };
     const v = route(sc)(sc, X, S, D);
     html += `<div class="scene" id="s${i}"><div class="cam">${v.html}</div></div>`;
     tl.push(...v.tl.filter(Boolean));

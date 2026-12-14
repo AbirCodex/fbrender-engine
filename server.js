@@ -217,7 +217,7 @@ async function runJob(id, b) {
     if (voiceWav) {
       clean = path.join(work, "vo.wav");
       cleanVoice(voiceWav, clean);
-      timing = align(b.spec.voiceover, clean);
+      timing = align(b.spec.voiceover, clean, b.spec.page === "EN" ? "en" : "bn");
       scenes = timeScenes(scenes, timing.lines, timing.duration + 0.15 + 1.8);
     }
     const props = { ...b.spec, scenes };

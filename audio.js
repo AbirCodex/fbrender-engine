@@ -51,9 +51,44 @@ function pauses(wav, minSec = 0.16) {
   return out;
 }
 
-// Split the clean voice into the script's lines at the pauses nearest each line's share of the characters,
-// then spread each line's words by character length. Good enough for 3-4 word caption groups.
-function align(lines, wav) {
+// v13 (Dec 14 2026): word-level forced alignment. A CTC speech model (Bangla or English, Apache-2.0, int8 ONNX in
+// /models) matches the known script to the voice and returns when every word starts and ends, so captions highlight
+// the word being said and elements land on the spoken word. If the aligner is missing, fails or looks unreliable,
+// the older pause-based estimate below is used, so a reel never waits on it.
+const ALIGNER = path.join(__dirname, "aligner", "align.py");
+function alignWords(lines, wav, lang) {
+  if (process.env.ALIGN === "off" || !fs.existsSync(ALIGNER)) return null;
+  const tmp = wav.replace(/\.wav$/, "") + ".lines.json";
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(lines));
+    const r = spawnSync("python3", [ALIGNER, wav, tmp, lang === "en" ? "en" : "bn"], { encoding: "utf8", timeout: 180000, maxBuffer: 16e6 });
+    const j = JSON.parse(String(r.stdout || "{}"));
+    if (!j.ok || !Array.isArray(j.words) || !j.words.length) return null;
+    // reliability: most words heard, timings in order, every line placed inside the voice
+    const heard = j.words.length - (j.guessed || 0);
+    const ordered = j.words.every((w, i) => i === 0 || w.start >= j.words[i - 1].start - 0.001);
+    const inside = j.lines.every((l) => l && l.end > l.start && l.end <= j.duration + 0.05);
+    if (heard / j.words.length < 0.7 || (j.mean_score || 0) < 0.3 || !ordered || !inside) return null;
+    return j;
+  } catch (e) { return null; } finally { try { fs.unlinkSync(tmp); } catch (e) {} }
+}
+
+function align(lines, wav, lang) {
+  const exact = alignWords(lines, wav, lang);
+  if (exact) {
+    const dur = exact.duration;
+    // a line runs from its first word to the start of the next line (the breath belongs to the line it follows)
+    const out = exact.lines.map((l, k) => ({ start: +l.start.toFixed(3), end: +(k + 1 < exact.lines.length ? exact.lines[k + 1].start : dur).toFixed(3), spoken_end: +l.end.toFixed(3) }));
+    const words = exact.words.map((w) => ({ text: w.text, line: w.line, start: w.start, end: w.end, score: w.score }));
+    return { duration: dur, lines: out, words, method: "ctc", score: exact.mean_score, guessed: exact.guessed };
+  }
+  const est = alignEstimate(lines, wav);
+  return { ...est, method: "estimate" };
+}
+
+// Older estimate: split the clean voice into the script's lines at the pauses nearest each line's share of the
+// characters, then spread each line's words by character length.
+function alignEstimate(lines, wav) {
   const dur = duration(wav);
   const gaps = pauses(wav).filter((p) => p.start > 0.2 && p.end < dur - 0.2);
   const len = lines.map((l) => [...String(l)].length || 1);
@@ -76,7 +111,7 @@ function align(lines, wav) {
     const ws = String(lines[k]).replace(/[\[\]]/g, "").split(/\s+/).filter(Boolean);
     const wl = ws.map((w) => [...w].length + 1), sum = wl.reduce((x, y) => x + y, 0) || 1;
     let t = a;
-    ws.forEach((w, i) => { const d = ((b - a) * wl[i]) / sum; words.push({ text: w, start: +t.toFixed(3), end: +(t + d - 0.03).toFixed(3) }); t += d; });
+    ws.forEach((w, i) => { const d = ((b - a) * wl[i]) / sum; words.push({ text: w, line: k, start: +t.toFixed(3), end: +(t + d - 0.03).toFixed(3) }); t += d; });
   }
   return { duration: dur, lines: out, words };
 }
@@ -118,4 +153,4 @@ function mix({ video, voice, sfx = [], out, total, keepVideoAudio = false, voice
   ff([...inputs, "-filter_complex", fx.join(";"), "-map", "0:v", "-map", "[aout]", ...vcodec(video), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", out]);
 }
 
-module.exports = { cleanVoice, align, mix, duration, pauses };
+module.exports = { cleanVoice, align, mix, duration, pauses, alignEstimate, alignWords };

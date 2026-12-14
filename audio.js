@@ -58,7 +58,7 @@ function pauses(wav, minSec = 0.16) {
 const ALIGNER = path.join(__dirname, "aligner", "align.py");
 function alignWords(lines, wav, lang) {
   if (process.env.ALIGN === "off" || !fs.existsSync(ALIGNER)) return null;
-  const tmp = wav.replace(/\.wav$/, "") + ".lines.json";
+  const tmp = path.join(require("os").tmpdir(), `align-${process.pid}-${Date.now()}.json`);
   try {
     fs.writeFileSync(tmp, JSON.stringify(lines));
     const r = spawnSync("python3", [ALIGNER, wav, tmp, lang === "en" ? "en" : "bn"], { encoding: "utf8", timeout: 180000, maxBuffer: 16e6 });

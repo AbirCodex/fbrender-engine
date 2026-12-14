@@ -19,13 +19,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build renderer image (with speech models)
-        run: docker build -t fbrender:test . 2>&1 | tail -40
+        run: |
+          docker build --progress=plain -t fbrender:test . > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          grep -E ' MB|/models|bn |en ' build.log | tail -20
       - name: Time the Bangla sample in the image
         run: |
           mkdir -p out
           docker run --rm -v "$PWD/hf/test:/app/hf/test:ro" -v "$PWD/out:/out" fbrender:test sh -c '
             python3 -c "import json;print(json.dumps(open(\"hf/test/align/bn_lines.txt\",encoding=\"utf-8\").read().strip().split(\"\n\"),ensure_ascii=False))" > /tmp/l.json &&
-            /usr/bin/time -v python3 aligner/align.py hf/test/voiced/bn_sample.wav /tmp/l.json bn > /out/onnx_bn.json 2> /out/onnx_time.txt;
+            ls -la /models/* ; s=$(date +%s.%N); python3 aligner/align.py hf/test/voiced/bn_sample.wav /tmp/l.json bn > /out/onnx_bn.json 2> /out/onnx_err.txt; echo "align took $(echo "$(date +%s.%N) - $s" | bc 2>/dev/null || echo ?) s"; head -c 400 /out/onnx_bn.json; tail -5 /out/onnx_err.txt;
             node -e "
               const {align,alignEstimate}=require(\"./audio\");
               const lines=JSON.parse(require(\"fs\").readFileSync(\"/tmp/l.json\",\"utf8\"));
@@ -34,7 +36,6 @@ jobs:
               require(\"fs\").writeFileSync(\"/out/audio_align.json\",JSON.stringify({method:a.method,score:a.score,lines:a.lines,estimate_lines:e.lines,words:a.words},null,1));
               console.log(\"method\",a.method,\"score\",a.score);
             "'
-          grep -E "Maximum resident|Elapsed" out/onnx_time.txt || true
           head -c 600 out/onnx_bn.json; echo
           docker image ls fbrender:test
       - name: Save to the v13-align branch

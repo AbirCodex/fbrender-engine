@@ -36,7 +36,7 @@ def viterbi(lp, tg, blank):
     s = S - 1 if dp[T - 1, S - 1] >= dp[T - 1, S - 2] else S - 2
     path = np.zeros(T, dtype=np.int64)
     for t in range(T - 1, -1, -1):
-        path[t] = s; s -= bp[t, s]
+        path[t] = s; s -= int(bp[t, s])
     return path, ext
 
 def main():

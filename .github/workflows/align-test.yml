@@ -1,0 +1,43 @@
+# Compares word-level alignment engines on the Bangla sample voice (CPU, like the VPS). Results go to the v13-align branch.
+name: Alignment test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [v9-explainer]
+    paths: ['hf/test/align/**', '.github/workflows/align-test.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install (CPU only)
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q stable-ts faster-whisper
+      - name: Align the Bangla sample
+        run: |
+          mkdir -p out
+          nproc; free -g
+          python hf/test/align/align_test.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/align_bn.json
+      - name: Save to the v13-align branch
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r out /tmp/out
+          git checkout --orphan v13-align-tmp
+          git rm -rq --cached .
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* .
+          git add -A
+          git commit -qm "Alignment test from ${GITHUB_SHA::7}"
+          git push -qf origin HEAD:v13-align

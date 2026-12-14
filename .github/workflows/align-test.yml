@@ -23,12 +23,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q stable-ts faster-whisper
+          pip install -q stable-ts faster-whisper transformers
       - name: Align the Bangla sample
         run: |
           mkdir -p out
           nproc; free -g
-          python hf/test/align/align_test.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/align_bn.json
+          python hf/test/align/ctc_align.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/ctc_arijitx.json arijitx/wav2vec2-xls-r-300m-bengali || true
+          python hf/test/align/align_test.py hf/test/voiced/bn_sample.wav hf/test/align/bn_lines.txt out/align_bn.json || true
+          ffmpeg -v info -i hf/test/voiced/bn_sample.wav -af silencedetect=n=-35dB:d=0.25 -f null - 2> out/silence.txt || true
       - name: Save to the v13-align branch
         if: always()
         run: |

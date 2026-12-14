@@ -18,6 +18,6 @@ for kind, size in [("whisper", "base"), ("whisper", "small"), ("faster", "small"
         lines = [[round(s.start, 2), round(s.end, 2), s.text.strip()] for s in r.segments]
         res[key] = {"load_s": round(load, 1), "align_s": round(took, 1), "lines": lines, "words": words}
     except Exception as e:
-        res[key] = {"error": repr(e)[:500]}
+        import traceback; res[key] = {"error": repr(e)[:300], "trace": traceback.format_exc()[-800:]}
     print(key, json.dumps(res[key], ensure_ascii=False)[:400], flush=True)
 json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

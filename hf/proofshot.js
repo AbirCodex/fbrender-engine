@@ -123,12 +123,12 @@ async function pageShot(browser, url, find, { dark = false, width = 390, view = 
 
 // v20 (Abir, Dec 15: "the text can't be read and it zooms in too much; take the whole browser screenshot, zoom the
 // page 125-150% as needed, then mark the words"): the page as a real desktop browser shows it. One viewport
-// (1280x800 css px) at 3x pixels, the page zoomed 100/125/150% by its own text size so body text is large, the
+// (1280x1000 css px) at 3x pixels, the page zoomed 100/125/150% by its own text size so body text is large, the
 // words placed at about 40% of the screen. The reel first shows this whole screen, then moves in only as far as
 // the marked line needs to read on a phone.
 async function desktopShot(browser, url, find, { dark = false } = {}) {
   if (!/^https:\/\//.test(url) || BLOCKED.test(url)) return null;
-  const VW = 1280, VH = 800;
+  const VW = 1280, VH = 1000; // v20b: a taller screen fills more of the 9:16 frame
   const pg = await browser.newPage();
   try {
     await pg.setUserAgent(UA_DESK);

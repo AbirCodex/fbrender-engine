@@ -443,7 +443,7 @@ SC.proof = (sc, X, S, D) => {
   // camera moves in only as far as the marked line needs to read on a phone (1.3x to 2.2x, not 2.8x)
   const dk = !!sh.desktop;
   const fw = dk ? 1000 : 960, bar = 66, wx = (W - fw) / 2, k = fw / sh.w, ih = Math.round(sh.h * k);
-  const wh = dk ? ih : 1000, wy = dk ? STAGE.top - 40 : STAGE.top - 110;
+  const wh = dk ? ih : 1000, wy = dk ? Math.round(STAGE.cy - (ih + bar) / 2 - 40) : STAGE.top - 110;
   const vx = fw / 2, vy = wh * (dk ? 0.45 : 0.4);
   const K = (q) => ({ x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k });
   const B = sh.box ? K(sh.box) : null, lines = (sh.lines || []).slice(0, 4).map(K);
@@ -484,8 +484,11 @@ SC.proof = (sc, X, S, D) => {
   if (!B) { tl.push(`tl.to("#${id}z",{scale:1.14,x:${r3(-fw * 0.07)},duration:${r3(Math.max(0.6, S + D - t))},ease:"power1.inOut"},${r3(t)});`); return { html, tl, sfx }; }
   // 2 zoom in on the first line, sharp capture fades in
   const lh = Math.max(...lines.map((l) => l.h)) || B.h;
-  const Z = sc.zoom || (dk ? Math.max(1.3, Math.min(2.2, 52 / lh)) : Math.max(1.6, Math.min(2.8, 86 / lh)));
+  // v20b (sample check): on a desktop screen the zoom stops where the whole marked passage still fits the window
+  // width, so no line is cut at the edge and the camera does not pan along the lines
+  const Z = sc.zoom || (dk ? Math.max(1.05, Math.min(2.2, 52 / lh, (fw * 0.92) / B.w)) : Math.max(1.6, Math.min(2.8, 86 / lh)));
   const span = (l) => {
+    if (dk) return [B.x + B.w / 2, B.x + B.w / 2];
     if (l.w * Z <= fw * 0.84) return [l.x + l.w / 2, l.x + l.w / 2];
     return [l.x + (fw * 0.4) / Z, l.x + l.w - (fw * 0.4) / Z];
   };

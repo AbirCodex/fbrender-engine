@@ -570,14 +570,14 @@ SC.kinetic = (sc, X, S, D) => {
     const big = num(X.page, plain(b.big || b.text)), small = plain(b.small || ""), sub = plain(b.sub || "");
     const len = Math.max(1, [...big].length);
     const op = S === 0 && k === 0; // the reel's opening word gets room for the push-in (v17)
-    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor((op ? maxW / 1.08 : maxW) / (len * X.F.em * 1.02))));
+    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor((op ? maxW / 1.15 : maxW) / (len * X.F.em * 1.02))));
     const two = fs < 150 && big.includes(" ");
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
     const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = Math.round(H / 2); // the key word sits on the frame centre (50%)
     html += `<div class="kb" id="${id}b${k}">` +
       (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - (X.page === "BN" ? 112 : 88))}px">${esc(num(X.page, small))}</div>` : "") +
       `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +
-      (S === 0 && k === 0 ? `<div class="kul" id="${id}u${k}" style="top:${Math.round(cy + bh / 2 - 6)}px"></div><div class="kgl" id="${id}l${k}" style="top:${Math.round(cy - bh / 2)}px;height:${bh}px"></div>` : "") +
+      (S === 0 && k === 0 ? `<div class="kul" id="${id}u${k}" style="top:${Math.round(cy + bh / 2 - 6)}px;left:${Math.round((W - Math.min(W - 120, len * X.F.em * bfs * 1.02 + 40)) / 2)}px;width:${Math.round(Math.min(W - 120, len * X.F.em * bfs * 1.02 + 40))}px"></div><div class="kgl" id="${id}l${k}" style="top:${Math.round(cy - bh / 2)}px;height:${bh}px"></div>` : "") +
       (sub ? `<div class="ksub" id="${id}p${k}" style="top:${Math.round(cy + bh / 2 + 34)}px"><span>${esc(num(X.page, sub))}</span></div>` : "") +
       [0, 1, 2, 3, 4, 5].map((j) => { const a = (j / 6) * Math.PI * 2 + k, rx = 470, ry = bh / 2 + 70; const x = CX + Math.cos(a) * rx * (0.75 + (j % 2) * 0.2), y = cy + Math.sin(a) * ry; const z = 14 + ((j * 7 + k * 3) % 3) * 6; return `<i class="kpx" id="${id}x${k}_${j}" style="${at(x, y, z, z)}"></i>`; }).join("") +
       `</div>`;
@@ -593,7 +593,7 @@ SC.kinetic = (sc, X, S, D) => {
       // v17b (sample check): the push-in stays slow and steady to the end of the beat (it no longer stops at 1.2 s),
       // and a marker block grows behind the word at about 1.3 s, so something changes at least every 0.8 s
       const pe = Math.max(0.8, t1 - 0.08), hl = r3(Math.min(1.3, Math.max(0.8, t1 - 0.6)));
-      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{scale:1.07,duration:${r3(pe)},ease:"none"},0.08);`,
+      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{scale:1.14,duration:${r3(pe)},ease:"none"},0.08);`,
         `tl.to("#${id}u${k}",{scaleY:${r3((bh * 0.62) / 14)},opacity:.32,duration:.35,ease:"expo.out"},${hl});`,
         `tl.fromTo("#${id}l${k}",{xPercent:-120,opacity:1},{xPercent:120,duration:.7,ease:"power2.inOut"},0.25);`,
         `tl.fromTo("#${id}u${k}",{scaleX:0},{scaleX:1,duration:.45,ease:"expo.out"},0.45);`);

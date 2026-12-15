@@ -129,7 +129,9 @@ const beats = (S, D, n, lead = 0.25, tail = 0.6) => Array.from({ length: n }, (_
 // (forced alignment). An item whose name is not heard in the scene keeps its even beat; order is always kept.
 const keyOf = (t) => String(t || "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "");
 const nameOf = (it) => (typeof it === "string" ? it : it ? it.text || it.label || it.brand || it.name || it.icon || "" : "");
-function syncBeats(X, S, D, items, lead = 0.25, tail = 0.6) {
+// v17: the first item never waits more than 0.35 s into its scene (frame audit: a scene that opened on its subtitle
+// alone looked empty for up to a second); later items still land on their spoken words
+function syncBeats(X, S, D, items, lead = 0.25, tail = 0.6, firstBy = 0.35) {
   const n = Math.max(1, items.length), even = beats(S, D, n, lead, tail);
   const ws = (X.words || []).filter((w) => w.start >= S - 0.05 && w.start < S + D - 0.2);
   if (!ws.length) return even;
@@ -147,6 +149,7 @@ function syncBeats(X, S, D, items, lead = 0.25, tail = 0.6) {
     let t = hit >= 0 ? Math.max(S + 0.05, ws[hit].start - 0.08) : even[k];
     if (hit >= 0) from = hit + 1;
     t = Math.max(t, k ? last + 0.22 : S + 0.05);
+    if (k === 0) t = Math.min(t, S + firstBy);
     out.push(Math.min(t, S + D - 0.25)); last = out[k];
   });
   return out;
@@ -181,7 +184,8 @@ SC.hook = (sc, X, S, D) => {
     tl.push(`tl.to("#${id}k",{scale:1.06,duration:${r3(Math.max(0.6, D - 1.25))},ease:"none"},${r3(S + 1.2)});`);
     if (!hasNum && D > 1.6) {
       html += `<div class="ring" id="${id}r" style="${at(CX, STAGE.cy - 120, 460, 460)};opacity:0"></div>`;
-      tl.push(`tl.to("#${id}t",{rotationY:360,transformPerspective:1200,duration:.7,ease:"power2.inOut"},${r3(S + 1.2)});`);
+      // 2D only: a 3D turn let the tile's glass shine spill outside its rounded corners in the sample
+      tl.push(`tl.to("#${id}t",{keyframes:[{scale:1.14,rotation:-8,duration:.22,ease:"power2.out"},{scale:1,rotation:0,duration:.45,ease:"back.out(2.4)"}]},${r3(S + 1.2)});`);
       if (D > 2.4) tl.push(`tl.fromTo("#${id}r",{scale:.9,opacity:.85},{scale:1.6,opacity:0,duration:.8,ease:"power2.out"},${r3(S + 2.1)});`);
     } else if (hasNum && D > 1.6) tl.push(`tl.to("#${id}g",{keyframes:[{scale:1.1,duration:.18,ease:"power2.out"},{scale:1,duration:.35,ease:"back.out(3)"}]},${r3(S + 1.3)});`);
   }
@@ -568,7 +572,7 @@ SC.kinetic = (sc, X, S, D) => {
   if (!bs.length) return SC.logo({ icon: sc.text || "light-bulb", label: sc.text || "" }, X, S, D);
   // when each key word lands: on its spoken word, but the screen is never empty (beat 1 starts with the scene, and
   // frame one of the reel already shows it) and every beat keeps at least 1.1 s on screen
-  const said = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5);
+  const said = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5, Infinity);
   const ts = said.map((t, k) => (k === 0 ? S + 0.02 : Math.min(t - 0.3, S + D - 1.1 * (bs.length - k))));
   for (let k = 1; k < ts.length; k++) ts[k] = Math.max(ts[k], ts[k - 1] + 1.1);
   // v17 (frame audit Dec 15): the key word comes in with its beat, so the centre is never empty between beats;

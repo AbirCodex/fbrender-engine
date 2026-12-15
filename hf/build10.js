@@ -554,7 +554,12 @@ SC.kinetic = (sc, X, S, D) => {
   const id = X.id, tl = [], sfx = [];
   const bs = (sc.beats && sc.beats.length ? sc.beats : [sc]).slice(0, 3).filter((b) => plain(b.big || b.text));
   if (!bs.length) return SC.logo({ icon: sc.text || "light-bulb", label: sc.text || "" }, X, S, D);
-  const ts = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5);
+  // when each key word lands: on its spoken word, but the screen is never empty (beat 1 starts with the scene, and
+  // frame one of the reel already shows it) and every beat keeps at least 1.1 s on screen
+  const said = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5);
+  const ts = said.map((t, k) => (k === 0 ? S + 0.02 : Math.min(t - 0.3, S + D - 1.1 * (bs.length - k))));
+  for (let k = 1; k < ts.length; k++) ts[k] = Math.max(ts[k], ts[k - 1] + 1.1);
+  const bigAt = ts.map((t, k) => (S === 0 && k === 0 ? 0 : Math.min(Math.max(t + 0.06, said[k] - 0.08), t + 0.6)));
   let html = "";
   const maxW = W - 2 * 70;
   bs.forEach((b, k) => {
@@ -563,23 +568,25 @@ SC.kinetic = (sc, X, S, D) => {
     const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor(maxW / (len * X.F.em * 1.02))));
     const two = fs < 150 && big.includes(" ");
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
-    const bh = Math.round(bfs * (two ? 2.1 : 1.1)), cy = STAGE.cy - 60;
+    const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = STAGE.cy + 10;
     html += `<div class="kb" id="${id}b${k}">` +
-      (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - 86)}px">${esc(num(X.page, small))}</div>` : "") +
+      (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - (X.page === "BN" ? 112 : 88))}px">${esc(num(X.page, small))}</div>` : "") +
       `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +
       (sub ? `<div class="ksub" id="${id}p${k}" style="top:${Math.round(cy + bh / 2 + 34)}px"><span>${esc(num(X.page, sub))}</span></div>` : "") +
       [0, 1, 2, 3, 4, 5].map((j) => { const a = (j / 6) * Math.PI * 2 + k, rx = 470, ry = bh / 2 + 70; const x = CX + Math.cos(a) * rx * (0.75 + (j % 2) * 0.2), y = cy + Math.sin(a) * ry; const z = 14 + ((j * 7 + k * 3) % 3) * 6; return `<i class="kpx" id="${id}x${k}_${j}" style="${at(x, y, z, z)}"></i>`; }).join("") +
       `</div>`;
     const t0 = ts[k], t1 = k < bs.length - 1 ? ts[k + 1] - 0.05 : S + D;
-    tl.push(`tl.set("#${id}b${k}",{opacity:1},${r3(t0 - 0.02)});`);
-    if (small) tl.push(`tl.fromTo("#${id}s${k}",{opacity:0,y:24,filter:"blur(8px)"},{opacity:1,y:0,filter:"blur(0px)",duration:.28,ease:"power3.out"},${r3(t0)});`);
-    tl.push(`tl.fromTo("#${id}g${k}",{opacity:0,scale:1.28,filter:"blur(22px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:.38,ease:"expo.out"},${r3(t0 + 0.06)});`,
-      `tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - t0 - 0.5))},ease:"none"},${r3(t0 + 0.44)});`);
-    if (sub) tl.push(`tl.fromTo("#${id}p${k}",{opacity:0,y:36,scale:.86},{opacity:1,y:0,scale:1,duration:.4,ease:"back.out(2)"},${r3(t0 + 0.3)});`);
-    tl.push(`tl.fromTo("#${id}b${k} .kpx",{opacity:0,scale:0},{opacity:1,scale:1,duration:.18,stagger:.05,ease:"back.out(3)"},${r3(t0 + 0.2)});`,
-      `tl.to("#${id}b${k} .kpx",{opacity:.25,duration:.22,stagger:{each:.07,yoyo:true,repeat:3},ease:"sine.inOut"},${r3(t0 + 0.6)});`);
+    tl.push(S === 0 && k === 0 ? `gsap.set("#${id}b${k}",{opacity:1});` : `tl.set("#${id}b${k}",{opacity:1},${r3(t0 - 0.02)});`);
+    if (small) tl.push(S === 0 && k === 0 ? `gsap.set("#${id}s${k}",{opacity:1});` : `tl.fromTo("#${id}s${k}",{opacity:0,y:24,filter:"blur(8px)"},{opacity:1,y:0,filter:"blur(0px)",duration:.28,ease:"power3.out"},${r3(t0)});`);
+    const tb = bigAt[k];
+    if (tb <= 0) tl.push(`gsap.set("#${id}g${k}",{opacity:1});`);
+    else tl.push(`tl.fromTo("#${id}g${k}",{opacity:0,scale:1.28,filter:"blur(22px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:.38,ease:"expo.out"},${r3(tb)});`);
+    tl.push(`tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - tb - 0.45))},ease:"none"},${r3(tb + 0.4)});`);
+    if (sub) tl.push(`tl.fromTo("#${id}p${k}",{opacity:0,y:36,scale:.86},{opacity:1,y:0,scale:1,duration:.4,ease:"back.out(2)"},${r3(tb + 0.25)});`);
+    tl.push(`tl.fromTo("#${id}b${k} .kpx",{opacity:0,scale:0},{opacity:1,scale:1,duration:.18,stagger:.05,ease:"back.out(3)"},${r3(tb + 0.15)});`,
+      `tl.to("#${id}b${k} .kpx",{opacity:.25,duration:.22,stagger:{each:.07,yoyo:true,repeat:3},ease:"sine.inOut"},${r3(tb + 0.55)});`);
     if (k < bs.length - 1) tl.push(`tl.to("#${id}b${k}",{opacity:0,scale:.92,filter:"blur(16px)",duration:.2,ease:"power2.in"},${r3(t1 - 0.2)});`);
-    sfx.push({ name: k ? "pop" : "hit", at: t0 + 0.06, vol: k ? 0.26 : 0.3 });
+    sfx.push({ name: k ? "pop" : "hit", at: Math.max(0, tb), vol: k ? 0.26 : 0.3 });
   });
   return { html, tl, sfx, noCaps: true };
 };
@@ -595,6 +602,8 @@ SC.notify = (sc, X, S, D) => {
   const cw = 920, ch = 168, gap = 22, top = STAGE.top + 60;
   const lit = (t) => esc(num(X.page, plain(t))).replace(/([$৳€£]?[0-9০-৯][0-9০-৯.,]*[%KkMm]?)/g, `<em>$1</em>`);
   const ts = syncBeats(X, S, D, items.map((it) => ({ text: it.title || it.text })), 0.15, 0.8);
+  ts[0] = Math.min(ts[0], S + 0.25); // the first card is there at once, so the screen is never empty
+  for (let k = 1; k < ts.length; k++) ts[k] = Math.max(ts[k], ts[k - 1] + 0.5);
   let html = "";
   items.forEach((it, k) => {
     html += `<div class="nt" id="${id}n${k}" style="left:${(W - cw) / 2}px;top:${top}px;width:${cw}px;height:${ch}px">${ic}<div><p><strong>${esc(num(X.page, plain(it.app || sc.app || sc.brand || "")))}</strong><span>${esc(plain(it.when || (X.page === "BN" ? "এখন" : "now")))}</span></p><h4>${lit(it.title || "")}</h4>${it.text ? `<h5>${lit(it.text)}</h5>` : ""}</div></div>`;

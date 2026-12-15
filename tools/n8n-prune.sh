@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dec 15 2026 (Abir: "Clean n8n after 72h"): recreate the n8n container with the same image, volume, ports and
 # settings, plus: keep run history 72 h, shrink the database on every start. Backs up the database first and puts
-# the old container back by itself if the new one is not healthy in 20 minutes. Prints no setting values.
+# the old container back by itself if the new one is not healthy in 40 minutes. Prints no setting values.
 set -u
 LOG=/root/n8n-prune.log
 exec >>"$LOG" 2>&1
@@ -37,7 +37,7 @@ if ! docker run "${ARGS[@]}" "$IMG" >/dev/null; then
   docker rm -f "$NAME" >/dev/null 2>&1; docker rename n8n-old "$NAME"; docker start "$NAME" >/dev/null; exit 1
 fi
 HP="$(echo $PORTS | awk '{print $1}' | awk -F: '{print $1":"$2}')"
-for i in $(seq 1 120); do
+for i in $(seq 1 240); do
   if curl -fsS "http://${HP:-127.0.0.1:5678}/healthz" >/dev/null 2>&1; then
     echo "n8n healthy after $((i*10)) s"
     docker rm n8n-old >/dev/null
@@ -47,7 +47,7 @@ for i in $(seq 1 120); do
   fi
   sleep 10
 done
-echo "new n8n not healthy in 20 min; putting the old one back"
+echo "new n8n not healthy in 40 min; putting the old one back"
 docker logs --tail 30 "$NAME" 2>&1 | grep -viE "key|pass|token"
 docker rm -f "$NAME" >/dev/null; docker rename n8n-old "$NAME"; docker start "$NAME" >/dev/null
 echo "old n8n started again"

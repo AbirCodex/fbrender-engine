@@ -597,8 +597,10 @@ SC.kinetic = (sc, X, S, D) => {
   bs.forEach((b, k) => {
     const big = num(X.page, plain(b.big || b.text)), small = plain(b.small || ""), sub = plain(b.sub || "");
     const len = Math.max(1, [...big].length);
-    const op = S === 0 && k === 0; // the reel's opening word gets room for the push-in (v17)
-    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor((op ? maxW / 1.15 : maxW) / (len * X.F.em * 1.02))));
+    // the opener's words get room for the push-in and the camera kick (v17; v19: 1.22x at most, both beats), so a
+    // kicked word never touches the frame edge
+    const op = S === 0;
+    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor((op ? maxW / 1.24 : maxW) / (len * X.F.em * 1.02))));
     const two = fs < 150 && big.includes(" ");
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
     const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = Math.round(H / 2); // the key word sits on the frame centre (50%)

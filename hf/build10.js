@@ -569,7 +569,8 @@ SC.kinetic = (sc, X, S, D) => {
   bs.forEach((b, k) => {
     const big = num(X.page, plain(b.big || b.text)), small = plain(b.small || ""), sub = plain(b.sub || "");
     const len = Math.max(1, [...big].length);
-    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor(maxW / (len * X.F.em * 1.02))));
+    const op = S === 0 && k === 0; // the reel's opening word gets room for the push-in (v17)
+    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor((op ? maxW / 1.08 : maxW) / (len * X.F.em * 1.02))));
     const two = fs < 150 && big.includes(" ");
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
     const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = Math.round(H / 2); // the key word sits on the frame centre (50%)
@@ -589,8 +590,11 @@ SC.kinetic = (sc, X, S, D) => {
     if (S === 0 && k === 0) {
       // v17 hook (frame audit Dec 15: all 20 reels sat still for the first 3 s): frame one stays the readable
       // thumbnail, then within 1 s a light sweeps the key word, an accent bar draws under it and the camera pushes in
-      const pe = Math.max(0.8, Math.min(2.4, t1 - 0.3));
-      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{scale:1.12,duration:${r3(pe)},ease:"power2.out"},0.08);`,
+      // v17b (sample check): the push-in stays slow and steady to the end of the beat (it no longer stops at 1.2 s),
+      // and a marker block grows behind the word at about 1.3 s, so something changes at least every 0.8 s
+      const pe = Math.max(0.8, t1 - 0.08), hl = r3(Math.min(1.3, Math.max(0.8, t1 - 0.6)));
+      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{scale:1.07,duration:${r3(pe)},ease:"none"},0.08);`,
+        `tl.to("#${id}u${k}",{scaleY:${r3((bh * 0.62) / 14)},opacity:.32,duration:.35,ease:"expo.out"},${hl});`,
         `tl.fromTo("#${id}l${k}",{xPercent:-120,opacity:1},{xPercent:120,duration:.7,ease:"power2.inOut"},0.25);`,
         `tl.fromTo("#${id}u${k}",{scaleX:0},{scaleX:1,duration:.45,ease:"expo.out"},0.45);`);
     } else tl.push(`tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - tb - 0.45))},ease:"none"},${r3(tb + 0.4)});`);
@@ -797,8 +801,8 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .kb{position:absolute;inset:0;opacity:0}.ksm{position:absolute;left:0;width:${W}px;text-align:center;font-size:54px;font-weight:600;color:var(--dim);letter-spacing:.02em}
 .kbig{position:absolute;left:0;width:${W}px;text-align:center;line-height:1.02;font-weight:${Math.max(800, F.w)};letter-spacing:-0.02em;color:${L ? P.fg : P.a};text-shadow:0 0 ${L ? 0 : 28}px ${P.a},0 0 ${L ? 40 : 90}px color-mix(in srgb,${P.a} ${L ? 35 : 60}%,transparent),0 ${L ? 10 : 0}px ${L ? 30 : 0}px rgba(0,0,0,.12);white-space:normal;transform-origin:50% 55%}
 .ksub{position:absolute;left:0;width:${W}px;text-align:center}.ksub span{display:inline-block;padding:.12em .6em .16em;border-radius:.6em;background:${P.a};color:${P.onA};font-size:62px;font-weight:${F.w};transform:rotate(-2deg);box-shadow:0 0 0 3px color-mix(in srgb,${P.a} 40%,transparent),0 0 46px color-mix(in srgb,${P.a} 55%,transparent)}
-.kul{position:absolute;left:${(W - 520) / 2}px;width:520px;height:14px;border-radius:7px;background:${P.a};box-shadow:0 0 24px ${P.a};transform:scaleX(0);transform-origin:0 50%}
-.kgl{position:absolute;left:0;width:${W}px;opacity:0;pointer-events:none;mix-blend-mode:${L ? "soft-light" : "screen"};background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,${L ? 0.9 : 0.55}) 50%,transparent 65%)}
+.kul{position:absolute;left:${(W - 520) / 2}px;width:520px;height:14px;border-radius:7px;background:${P.a};box-shadow:0 0 24px ${P.a};transform:scaleX(0);transform-origin:0 100%;z-index:0}.kbig{z-index:1}
+.kgl{position:absolute;left:0;width:${W}px;opacity:0;pointer-events:none;mix-blend-mode:${L ? "soft-light" : "screen"};background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,${L ? 0.9 : 0.8}) 50%,transparent 65%)}
 .kpx{position:absolute;background:${P.a};border-radius:3px;box-shadow:0 0 18px ${P.a};opacity:0}
 .nt{position:absolute;display:flex;align-items:center;gap:26px;padding:0 34px;border-radius:40px;background:${L ? "rgba(255,255,255,.94)" : "rgba(30,32,40,.86)"};box-shadow:0 24px 60px rgba(0,0,0,${L ? 0.16 : 0.5}),0 0 0 2px ${L ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.08)"} inset;transform-origin:50% 0;color:${L ? "#16181D" : "#F2F4F8"}}
 .nt>b{flex:0 0 92px;height:92px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:${L ? "#F1F2F6" : "rgba(255,255,255,.1)"};padding:16px}.nt>b svg{width:100%;height:100%}

@@ -116,9 +116,16 @@ function alignEstimate(lines, wav) {
   return { duration: dur, lines: out, words };
 }
 
-// Telegram bot getFile caps downloads at 20 MB: copy small videos, re-encode big ones to ~3 Mbps (45 s ≈ 17 MB).
-const vcodec = (v) => fs.statSync(v).size < 16e6 ? ["-c:v", "copy"]
-  : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M", "-bufsize", "6M", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+// Telegram bot getFile caps downloads at 20 MB: copy small videos; re-encode big ones to the highest bitrate that
+// still lands under ~18.5 MB for this length (audit fix Dec 15: a flat 3 Mbps "veryfast" made small page text mushy,
+// and Facebook compresses again on top). Slower preset = sharper text at the same size.
+const vcodec = (v, total) => {
+  if (fs.statSync(v).size < 16e6) return ["-c:v", "copy"];
+  const dur = Math.max(5, Number(total) || 35);
+  const br = Math.max(3e6, Math.min(8e6, Math.floor((18e6 * 8) / dur - 220e3)));
+  const k = (n) => `${Math.round(n / 1000)}k`;
+  return ["-c:v", "libx264", "-preset", "medium", "-tune", "animation", "-b:v", k(br), "-maxrate", k(br * 1.15), "-bufsize", k(br * 2), "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+};
 
 // Final mix: video + clean voice + music bed ducked under the voice + timed SFX, loudness -14 LUFS (social).
 // sfx: [{ name: "whoosh"|"pop"|"tick"|"hit"|"riser", at: seconds, vol }]
@@ -150,7 +157,7 @@ function mix({ video, voice, sfx = [], out, total, keepVideoAudio = false, voice
   if (keepVideoAudio) layers.push("[0:a]");
   layers.push(...sfxLabels);
   fx.push(`${layers.join("")}amix=inputs=${layers.length}:normalize=0:duration=longest,apad=whole_dur=${total},atrim=0:${total},loudnorm=I=-14:TP=-1.5:LRA=9[aout]`);
-  ff([...inputs, "-filter_complex", fx.join(";"), "-map", "0:v", "-map", "[aout]", ...vcodec(video), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", out]);
+  ff([...inputs, "-filter_complex", fx.join(";"), "-map", "0:v", "-map", "[aout]", ...vcodec(video, total), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", out]);
 }
 
 module.exports = { cleanVoice, align, mix, duration, pauses, alignEstimate, alignWords };

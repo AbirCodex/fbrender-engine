@@ -452,7 +452,7 @@ SC.proof = (sc, X, S, D) => {
     `tl.fromTo("#${id}z",{y:${r3(startY)}},{y:${r3(land)},duration:${sd},ease:"power3.inOut"},${r3(ts)});`,
     `tl.fromTo("#${id}b",{opacity:0,y:${thumbY(startY)}},{opacity:.7,y:${thumbY(startY)},duration:.15},${r3(ts - 0.1)});`,
     `tl.to("#${id}b",{y:${thumbY(land)},duration:${sd},ease:"power3.inOut"},${r3(ts)});`, `tl.to("#${id}b",{opacity:0,duration:.3},${r3(ts + sd + 0.2)});`,
-    `tl.set("#${id}z",{filter:"url(#${id}mb)"},${r3(ts)});`, `tl.fromTo("#${id}mbg",{attr:{stdDeviation:"0 0"}},{attr:{stdDeviation:"0 16"},duration:${r3(sd * 0.45)},ease:"power2.in"},${r3(ts)});`,
+    `tl.set("#${id}z",{filter:"url(#${id}mb)"},${r3(ts)});`, `tl.fromTo("#${id}mbg",{attr:{stdDeviation:"0 0"}},{attr:{stdDeviation:"0 5"},duration:${r3(sd * 0.45)},ease:"power2.in"},${r3(ts)});`,
     `tl.to("#${id}mbg",{attr:{stdDeviation:"0 0"},duration:${r3(sd * 0.5)},ease:"power2.out"},${r3(ts + sd * 0.45)});`, `tl.set("#${id}z",{filter:"none"},${r3(ts + sd)});`);
   if (Math.abs(land - startY) > 200) sfx.push({ name: "whoosh", at: ts, vol: 0.2 });
   let t = ts + sd + 0.12;

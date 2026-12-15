@@ -175,6 +175,16 @@ SC.hook = (sc, X, S, D) => {
   if (hasNum) tl.push(`tl.fromTo("#${id}g",{scale:1.08},{scale:1,duration:.6,ease:"back.out(2)"},${r3(S)});`);
   else tl.push(shine(`#${id}t`, S + 0.3), float(`#${id}t`, S + 0.2, D), `tl.fromTo("#${id}h",{scale:.7,opacity:.0},{scale:1.1,opacity:.55,duration:1.2,ease:"power2.out"},${r3(S)});`);
   if (sc.wrong) { tl.push(`tl.fromTo("#${id}x i",{scaleX:0},{scaleX:1,duration:.3,ease:"power3.inOut"},${r3(S + 0.35)});`); sfx.push({ name: "hit", at: S + 0.4, vol: 0.3 }); }
+  // v17 (frame audit Dec 15: every opening sat still after ~1.2 s): the headline keeps pushing in to the end of the
+  // hook, the logo or icon turns once at ~1.2 s and a ring bursts from it at ~2.1 s, so the first 3 s keep moving
+  if (S === 0) {
+    tl.push(`tl.to("#${id}k",{scale:1.06,duration:${r3(Math.max(0.6, D - 1.25))},ease:"none"},${r3(S + 1.2)});`);
+    if (!hasNum && D > 1.6) {
+      html += `<div class="ring" id="${id}r" style="${at(CX, STAGE.cy - 120, 460, 460)};opacity:0"></div>`;
+      tl.push(`tl.to("#${id}t",{rotationY:360,transformPerspective:1200,duration:.7,ease:"power2.inOut"},${r3(S + 1.2)});`);
+      if (D > 2.4) tl.push(`tl.fromTo("#${id}r",{scale:.9,opacity:.85},{scale:1.6,opacity:0,duration:.8,ease:"power2.out"},${r3(S + 2.1)});`);
+    } else if (hasNum && D > 1.6) tl.push(`tl.to("#${id}g",{keyframes:[{scale:1.1,duration:.18,ease:"power2.out"},{scale:1,duration:.35,ease:"back.out(3)"}]},${r3(S + 1.3)});`);
+  }
   return { html, tl, sfx, noCaps: true };
 };
 

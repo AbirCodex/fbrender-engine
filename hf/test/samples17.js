@@ -11,4 +11,6 @@ const endFix = (spec) => {
   endWords.forEach((text, i) => caps.push({ text, start: +(S0 + 0.15 + i * d).toFixed(3), end: +(S0 + 0.15 + (i + 1) * d - 0.04).toFixed(3) }));
   return { ...spec, scenes, captions: caps };
 };
-module.exports = { en: endFix(kin_en), bn: endFix(kin_bn) };
+const { A, B } = require("./samples10.js");
+// plus two reels in the live director's shape (hook scene first) to check the hook scene's first 3 s
+module.exports = { en: endFix(kin_en), bn: endFix(kin_bn), hook_en: A, hook_bn: B };

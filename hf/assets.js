@@ -24,6 +24,13 @@ const BRAND_ALIAS = {
 
 // idea words (English and Bangla) -> Fluent emoji name
 const IDEA = [
+  [/lock|secure|security|privacy|private|offline|safe|encrypt|protect|লক|নিরাপদ|নিরাপত্তা|প্রাইভেসি|অফলাইন|গোপন|সুরক্ষা/i, "locked"],
+  [/password|key(?!word)|login|token|access|পাসওয়ার্ড|লগইন|চাবি|অ্যাক্সেস/i, "key"],
+  [/free|open.?source|ফ্রি|বিনামূল্যে|ওপেন সোর্স/i, "free-button"],
+  [/code|terminal|command|script|install|developer|github|repo|কোড|কমান্ড|ইনস্টল|রিপো/i, "desktop-computer"],
+  [/cloud|server|hosting|ক্লাউড|সার্ভার|হোস্টিং/i, "cloud"],
+  [/file|doc|note|pdf|prompt|ফাইল|ডক|নোট|প্রম্পট/i, "page-facing-up"],
+  [/course|tutorial|lesson|guide|কোর্স|টিউটোরিয়াল|গাইড/i, "graduation-cap"],
   [/budget|money|cost|spend|price|revenue|profit|cash|টাকা|বাজেট|খরচ|দাম|আয়/i, "money-bag"],
   [/sale|sell|order|cart|shop|বিক্রি|অর্ডার|কেনা/i, "shopping-cart"],
   [/grow|increase|up|scale|boost|rise|বাড়|স্কেল|বৃদ্ধি/i, "chart-increasing"],
@@ -98,11 +105,12 @@ function brand(name) {
 }
 
 // idea keyword or free text -> emoji svg (always returns something)
-function idea(word) {
+function idea(word, fallback = true) {
   const w = String(word || "");
-  if (SETS.emoji && SETS.emoji.icons[w]) return svgOf("emoji", w);
+  const slug = w.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  if (SETS.emoji && SETS.emoji.icons[slug]) return svgOf("emoji", slug);
   for (const [re, name] of IDEA) if (re.test(w)) { const s = svgOf("emoji", name); if (s) return s; }
-  return svgOf("emoji", "light-bulb") || "";
+  return fallback ? svgOf("emoji", "light-bulb") || "" : null;
 }
 // UI glyph (Phosphor), drawn in currentColor
 function ui(name) { return svgOf("ph", name, ' fill="currentColor"') || svgOf("ph", "circle-fill", ' fill="currentColor"') || ""; }
@@ -112,7 +120,9 @@ function element(e) {
   if (!e) return { svg: idea(""), kind: "idea" };
   if (typeof e === "string") { const b = brand(e); return b ? { ...b, kind: "brand" } : { svg: idea(e), kind: "idea" }; }
   if (e.brand) { const b = brand(e.brand); if (b) return { ...b, kind: "brand" }; return { svg: idea(e.brand), kind: "idea", name: e.brand }; }
-  return { svg: idea(e.icon || e.emoji || e.text || ""), kind: "idea", name: e.text || e.icon };
+  // audit fix (Dec 15): an icon name the set does not know now falls back to the item's own words, then the bulb
+  const svg = idea(e.icon || e.emoji || "", false) || idea(e.text || "", false) || idea("");
+  return { svg, kind: "idea", name: e.text || e.icon };
 }
 
 module.exports = { brand, idea, ui, element, available: () => Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, !!v])) };

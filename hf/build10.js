@@ -83,9 +83,9 @@ function fit(X, text, maxW, maxLines, base, min = 46) {
       const ww = [...w].length * fs * F.em, sp = x ? fs * 0.28 : 0;
       if (x + sp + ww > maxW && x > 0) { lines++; x = ww; } else x += sp + ww;
     }
-    if (lines <= maxLines) return { fs, lines, h: lines * fs * F.lh };
+    if (lines <= maxLines) return { fs, lines, h: lines * fs * F.lh, ok: true };
   }
-  return { fs: min, lines: maxLines, h: maxLines * min * F.lh };
+  return { fs: min, lines: maxLines, h: maxLines * min * F.lh, ok: false };
 }
 // "Cut [42%] of spend" -> word spans, bracketed words get the accent. Spaces are margins (flex keeps them).
 function rich(X, text, cls = "w") {
@@ -483,7 +483,15 @@ SC.proof = (sc, X, S, D) => {
     t += sw;
   });
   // 4 lift: the exact words in a large card; camera eases back so the whole passage shows
-  const tl4 = t + 0.15, quote = plain(String(sc.quote || sh.text || "")).replace(/^./, (c) => c.toUpperCase());
+  const tl4 = t + 0.15;
+  let quote = plain(String(sc.quote || sh.text || "")).replace(/^./, (c) => c.toUpperCase());
+  // audit fix (Dec 15): a long repo description used to overflow the card and show cut words ("remov").
+  // Keep whole words only: drop words from the end until the quote fits 3 lines, then end it with an ellipsis.
+  if (quote && !fit(X, quote, fw - 150, 3, 62, 42).ok) {
+    const ws = quote.split(/\s+/);
+    while (ws.length > 3 && !fit(X, ws.join(" ") + "…", fw - 150, 3, 62, 42).ok) ws.pop();
+    quote = ws.join(" ").replace(/[,;:\-–—]+$/, "") + "…";
+  }
   if (quote && S + D - tl4 > 1.2) {
     const f = fit(X, quote, fw - 150, 3, 62, 42), chH = Math.round(f.h + 120), cy0 = wy + bar + wh - 36 - chH;
     // the page's own words, as written there (no digit conversion); quote marks ride on the first and last word
@@ -523,7 +531,7 @@ SC.terminal = (sc, X, S, D) => {
   const fw = 940, wx = (W - fw) / 2, wy = STAGE.top + 10, rowH = 150, wh = 120 + cmds.length * rowH + 40;
   let html = `<div class="pglow" id="${id}g" style="${at(CX, wy + wh / 2, fw + 200, wh + 240)}"></div><div class="term" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh}px">
     <div class="tbar"><i></i><i></i><i></i><span>${esc(sc.title || "terminal")}</span></div>`;
-  cmds.forEach((c, j) => { html += `<div class="trow" style="top:${100 + j * rowH}px"><div class="tcmd"><b>$</b> <span class="typed" id="${id}t${j}" data-full="${esc(c.cmd)}"></span><i class="tcur" id="${id}k${j}"></i></div>${c.note ? `<div class="tnote" id="${id}n${j}"># ${esc(num(X.page, plain(c.note)))}</div>` : ""}</div>`; });
+  cmds.forEach((c, j) => { html += `<div class="trow" style="top:${100 + j * rowH}px"><div class="tcmd" style="font-size:${Math.max(26, Math.min(50, Math.floor(852 / (0.62 * (String(c.cmd).length + 2)))))}px"><b>$</b> <span class="typed" id="${id}t${j}" data-full="${esc(c.cmd)}"></span><i class="tcur" id="${id}k${j}"></i></div>${c.note ? `<div class="tnote" id="${id}n${j}"># ${esc(num(X.page, plain(c.note)))}</div>` : ""}</div>`; });
   html += `</div>`;
   const tl = [`tl.fromTo("#${id}w",{opacity:0,y:140,scale:.94},{opacity:1,y:0,scale:1,duration:.6,ease:"expo.out"},${r3(S + 0.05)});`, `tl.fromTo("#${id}g",{opacity:0},{opacity:1,duration:.8},${r3(S + 0.1)});`];
   const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.2 }];
@@ -711,9 +719,9 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .pquote em{display:flex;align-items:center;gap:10px;font-style:normal;font-size:24px;font-weight:700;color:var(--dim);letter-spacing:.02em;margin-bottom:12px}.pquote em svg{width:22px;height:22px;color:var(--good)}
 .pquote p{margin:0;font-weight:800;line-height:1.18;color:var(--fg);letter-spacing:-.01em}.qw{display:inline-block}.qn{color:var(--a)}
 .term{position:absolute;border-radius:30px;overflow:hidden;background:#0D1117;border:2px solid color-mix(in srgb,var(--a) 35%,#30363d);box-shadow:0 60px 110px -36px rgba(0,0,0,.7)}
-.tbar{height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#161B22;border-bottom:2px solid #30363d}.tbar i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.tbar i:nth-child(2){background:#FEBC2E}.tbar i:nth-child(3){background:#28C840}.tbar span{margin-left:18px;color:#8B949E;font:600 26px/1 ui-monospace,"JetBrains Mono",monospace}
-.trow{position:absolute;left:44px;right:44px}.tcmd{font:700 50px/1.2 "JetBrains Mono",ui-monospace,monospace;color:#E6EDF3;white-space:nowrap}.tcmd b{color:#3FB950}
-.tcur{display:inline-block;width:26px;height:52px;margin-left:6px;vertical-align:-8px;background:var(--a);opacity:0}.tnote{margin-top:12px;font:600 32px/1.25 "JetBrains Mono",ui-monospace,monospace;color:#8B949E}
+.tbar{height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:#161B22;border-bottom:2px solid #30363d}.tbar i{width:18px;height:18px;border-radius:50%;background:#FF5F57}.tbar i:nth-child(2){background:#FEBC2E}.tbar i:nth-child(3){background:#28C840}.tbar span{margin-left:18px;color:#8B949E;font:600 26px/1 ui-monospace,"JetBrains Mono",monospace,'${F.fam}',sans-serif}
+.trow{position:absolute;left:44px;right:44px}.tcmd{font:700 50px/1.2 "JetBrains Mono",ui-monospace,monospace,'${F.fam}',sans-serif;color:#E6EDF3;white-space:nowrap}.tcmd b{color:#3FB950}
+.tcur{display:inline-block;width:26px;height:52px;margin-left:6px;vertical-align:-8px;background:var(--a);opacity:0}.tnote{margin-top:12px;font:600 32px/1.25 "JetBrains Mono",ui-monospace,monospace,'${F.fam}',sans-serif;color:#8B949E}
 .pchips{position:absolute;display:flex;gap:20px;z-index:7}
 .pchip{position:relative;display:flex;align-items:center;gap:16px;padding:16px 28px 16px 18px;border-radius:28px;border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--a),color-mix(in srgb,var(--b) 70%,transparent) 60%,transparent) border-box;box-shadow:0 30px 50px -22px rgba(0,0,0,.6)}
 .pchip>i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent)}.pchip svg{width:40px;height:40px}.pst{color:#F5B301}.pfk{color:var(--a)}

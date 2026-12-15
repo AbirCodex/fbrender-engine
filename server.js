@@ -51,6 +51,14 @@ const app = express();
 app.use(express.json({ limit: "20mb" }));
 app.get("/health", (_q, r) => r.json({ ok: true, bundled: Boolean(serveUrl), jobs: true, queue: queue.length, busy })); // jobs: v3 reel queue present
 
+// v22: the frame check of a finished reel, without the secret, so a W11 node that holds no key can read it. It gives
+// only the measured frame faults (no video, no text), and job ids are random UUIDs that live 6 hours.
+app.get("/jobs/:id/frames", (req, res) => {
+  const j = jobs.get(req.params.id);
+  if (!j) return res.status(404).json({ error: "unknown job" });
+  res.json({ status: j.status, frames: (j.result && j.result.qa && j.result.qa.frames) || null });
+});
+
 app.use((req, res, next) => {
   const got = Buffer.from(String(req.get("X-Render-Secret") || ""));
   const want = Buffer.from(SECRET);

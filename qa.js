@@ -6,6 +6,44 @@ const { duration } = require("./audio");
 
 const run = (bin, args) => { const r = spawnSync(bin, args, { encoding: "utf8", maxBuffer: 64e6 }); return String(r.stdout || "") + String(r.stderr || ""); };
 
+// v22 frame check (Dec 15), the same tests as scripts/frame_qa.sh, run on the server for every reel so W11 can hold a
+// bad reel before it posts. Faults are measured, never guessed:
+//  - size: the video must be 1080x1920 (owner's rule, Dec 15)
+//  - flat frames: a frame that is almost one colour (light range under 40 levels), sampled 4 times a second; only a run
+//    of 2+ samples (0.5 s or more) counts, so a single transition frame does not fail a reel
+//  - still opening: some 0.8 s window inside the first 3 s where the picture never changes clearly (change under 4.5,
+//    calibrated Dec 15: the v16 still sample 2.7, old live opener 1.1, v19 openers 5.5-10.2)
+function stillOpening(mp4) {
+  const Wd = 270, Hd = 480, FPS = 10, WIN = 8, px = Wd * Hd;
+  const r = spawnSync("ffmpeg", ["-nostdin", "-v", "error", "-t", "3.0", "-i", mp4, "-vf", `fps=${FPS},scale=${Wd}:${Hd},format=gray`, "-f", "rawvideo", "-"], { maxBuffer: 64 << 20 });
+  const raw = r.stdout || Buffer.alloc(0), n = Math.floor(raw.length / px);
+  if (n <= WIN) return null;
+  const diff = (i, j) => { let s = 0; const a = i * px, b = j * px; for (let k = 0; k < px; k++) s += Math.abs(raw[a + k] - raw[b + k]); return s / px; };
+  let worst = Infinity, at = 0;
+  for (let i = 0; i + WIN < n; i++) { let m = 0; for (let j = i + 1; j <= i + WIN; j++) m = Math.max(m, diff(i, j)); if (m < worst) { worst = m; at = i / FPS; } }
+  return { change: +worst.toFixed(1), at: +at.toFixed(1) };
+}
+function frames(mp4, probeStreams) {
+  const faults = [];
+  const v = (probeStreams || []).find((s) => s.codec_type === "video") || {};
+  const size = v.width ? `${v.width}x${v.height}` : "unknown";
+  if (size !== "1080x1920") faults.push(`size ${size}, must be 1080x1920`);
+  const log = run("ffmpeg", ["-nostdin", "-v", "error", "-i", mp4, "-vf", "fps=4,signalstats,metadata=print:file=-", "-f", "null", "-"]);
+  const flat = []; let t = 0, mn = 0;
+  for (const line of log.split("\n")) {
+    if (line.includes("pts_time:")) t = Number(line.split("pts_time:")[1]);
+    else if (line.includes("YMIN=")) mn = Number(line.split("=")[1]);
+    else if (line.includes("YMAX=") && Number(line.split("=")[1]) - mn < 40) flat.push(t);
+  }
+  const runs = []; // groups of consecutive flat samples (0.25 s apart)
+  for (const x of flat) { const r = runs[runs.length - 1]; if (r && x - r[1] < 0.3) r[1] = x; else runs.push([x, x]); }
+  const longFlat = runs.filter((r) => r[1] - r[0] >= 0.24);
+  for (const r of longFlat.slice(0, 3)) faults.push(`empty one-colour frame ${r[0].toFixed(1)}-${(r[1] + 0.25).toFixed(1)} s`);
+  const op = stillOpening(mp4);
+  if (op && op.change < 4.5) faults.push(`opening does not move ${op.at}-${(op.at + 0.8).toFixed(1)} s (change ${op.change}, need 4.5)`);
+  return { pass: !faults.length, faults, size, opening_change: op ? op.change : null, flat_runs: longFlat.length };
+}
+
 function inspect(mp4, work, times) {
   const dur = duration(mp4);
   const at = (times && times.length ? times : [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.97].map((f) => f * dur)).slice(0, 8);
@@ -24,6 +62,7 @@ function inspect(mp4, work, times) {
   const silent = (run("ffmpeg", ["-hide_banner", "-i", mp4, "-af", "silencedetect=noise=-45dB:d=2.5", "-vn", "-f", "null", "-"]).match(/silence_start/g) || []).length;
   return {
     duration: +dur.toFixed(2),
+    frames: frames(mp4, probe.streams),
     streams: (probe.streams || []).map((s) => `${s.codec_type}:${s.codec_name}${s.width ? ` ${s.width}x${s.height}` : ""}`),
     lufs: Number.isFinite(lufs) ? lufs : null,
     black_segments: black, frozen_segments_over_4s: frozen, silent_gaps_over_2_5s: silent,
@@ -32,4 +71,4 @@ function inspect(mp4, work, times) {
   };
 }
 
-module.exports = { inspect };
+module.exports = { inspect, frames };

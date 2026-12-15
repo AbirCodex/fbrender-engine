@@ -21,12 +21,20 @@ jobs:
       - name: Render the voiced sample
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/voiced/render_voiced.js /out
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/voiced/render_v18.js /out
       - name: Contact sheet
         if: always()
         run: |
           for f in out/*.mp4; do
             docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/$(basename "$f")" -vf "fps=1,scale=360:-1,tile=6x4" -frames:v 1 "/out/$(basename "$f" .mp4)_sheet.png"
+          done
+      - name: Frame QA and opening strips
+        if: always()
+        run: |
+          for f in out/*.mp4; do
+            b=$(basename "$f" .mp4)
+            docker run --rm -v "$PWD/out:/out" -v "$PWD/scripts:/qa:ro" --entrypoint sh fbrender:test /qa/frame_qa.sh "/out/$b.mp4" | tee -a out/frame_qa.txt
+            docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/$b.mp4" -vf "select='lt(t,4)',fps=2,scale=270:-1,tile=8x1" -frames:v 1 "/out/${b}_open.png"
           done
       - name: Save to the v9-voiced branch
         if: always()

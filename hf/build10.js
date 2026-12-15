@@ -183,7 +183,7 @@ SC.hook = (sc, X, S, D) => {
   if (S === 0) {
     // v19: an accent wash fills the frame twice (~0.6 s and ~1.8 s), so the hook never reads as a still picture
     html = `<div class="kfl" id="${id}fl"></div>` + html;
-    [0.6, 1.8].filter((a) => a < D - 0.4).forEach((a) => tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.42,duration:.16,ease:"power2.out"},{opacity:0,duration:.5,ease:"power2.in"}]},${r3(S + a)});`));
+    [0.6, 1.8].filter((a) => a < D - 0.4).forEach((a) => tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.6,duration:.14,ease:"power2.out"},{opacity:0,duration:.6,ease:"power2.in"}]},${r3(S + a)});`));
     tl.push(`tl.to("#${id}k",{scale:1.06,duration:${r3(Math.max(0.6, D - 1.25))},ease:"none"},${r3(S + 1.2)});`);
     if (!hasNum && D > 1.6) {
       html += `<div class="ring" id="${id}r" style="${at(CX, STAGE.cy - 120, 460, 460)};opacity:0"></div>`;
@@ -593,7 +593,7 @@ SC.kinetic = (sc, X, S, D) => {
   // v19 (voice test Dec 15): the frame check counts a slow push-in as standing still, so the opener changes the
   // picture clearly about every 0.6 s: a fast first push, an accent wash behind the word, the marker block, then the
   // second word; each of these moves a large part of the frame, not a few pixels
-  const wash = (at) => tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.42,duration:.16,ease:"power2.out"},{opacity:0,duration:.5,ease:"power2.in"}]},${r3(at)});`);
+  const wash = (at) => tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.6,duration:.14,ease:"power2.out"},{opacity:0,duration:.6,ease:"power2.in"}]},${r3(at)});`);
   bs.forEach((b, k) => {
     const big = num(X.page, plain(b.big || b.text)), small = plain(b.small || ""), sub = plain(b.sub || "");
     const len = Math.max(1, [...big].length);
@@ -621,12 +621,12 @@ SC.kinetic = (sc, X, S, D) => {
       // v17b (sample check): the push-in stays slow and steady to the end of the beat (it no longer stops at 1.2 s),
       // and a marker block grows behind the word at about 1.3 s, so something changes at least every 0.8 s
       const pe = Math.max(0.8, t1 - 0.08), hl = r3(Math.min(1.05, Math.max(0.8, t1 - 0.6)));
-      wash(0.55);
-      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{keyframes:[{scale:1.09,duration:.5,ease:"power3.out"},{scale:1.16,duration:${r3(Math.max(0.3, pe - 0.5))},ease:"none"}]},0.08);`,
+      wash(0.8);
+      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{keyframes:[{scale:1.09,duration:.5,ease:"power3.out"},{scale:1.1,duration:.4,ease:"none"},{scale:1.22,duration:.22,ease:"power3.out"},{scale:1.18,duration:${r3(Math.max(0.2, pe - 1.12))},ease:"none"}]},0.08);`,
         `tl.to("#${id}u${k}",{scaleY:${r3((bh * 0.62) / 14)},opacity:.32,duration:.35,ease:"expo.out"},${hl});`,
         `tl.fromTo("#${id}l${k}",{xPercent:-120,opacity:1},{xPercent:120,duration:.7,ease:"power2.inOut"},0.25);`,
         `tl.fromTo("#${id}u${k}",{scaleX:0},{scaleX:1,duration:.45,ease:"expo.out"},0.45);`);
-    } else if (S === 0) { wash(tb + 0.65); tl.push(`tl.to("#${id}g${k}",{keyframes:[{scale:1.08,duration:.45,ease:"power3.out"},{scale:1.13,duration:${r3(Math.max(0.3, t1 - tb - 0.85))},ease:"none"}]},${r3(tb + 0.4)});`); }
+    } else if (S === 0) { wash(tb + 0.7); tl.push(`tl.to("#${id}g${k}",{keyframes:[{scale:1.06,duration:.3,ease:"power3.out"},{scale:1.18,duration:.22,ease:"power3.out"},{scale:1.13,duration:${r3(Math.max(0.3, t1 - tb - 0.92))},ease:"none"}]},${r3(tb + 0.4)});`); }
     else tl.push(`tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - tb - 0.45))},ease:"none"},${r3(tb + 0.4)});`);
     // the spoken key word: a short punch and glow flash when the voice reaches it (skipped if it is said at once)
     const hit = said[k];
@@ -832,7 +832,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .kbig{position:absolute;left:0;width:${W}px;text-align:center;line-height:1.02;font-weight:${Math.max(800, F.w)};letter-spacing:-0.02em;color:${L ? P.fg : P.a};text-shadow:0 0 ${L ? 0 : 28}px ${P.a},0 0 ${L ? 40 : 90}px color-mix(in srgb,${P.a} ${L ? 35 : 60}%,transparent),0 ${L ? 10 : 0}px ${L ? 30 : 0}px rgba(0,0,0,.12);white-space:normal;transform-origin:50% 55%}
 .ksub{position:absolute;left:0;width:${W}px;text-align:center}.ksub span{display:inline-block;padding:.12em .6em .16em;border-radius:.6em;background:${P.a};color:${P.onA};font-size:62px;font-weight:${F.w};transform:rotate(-2deg);box-shadow:0 0 0 3px color-mix(in srgb,${P.a} 40%,transparent),0 0 46px color-mix(in srgb,${P.a} 55%,transparent)}
 .kul{position:absolute;left:${(W - 520) / 2}px;width:520px;height:14px;border-radius:7px;background:${P.a};box-shadow:0 0 24px ${P.a};transform:scaleX(0);transform-origin:0 100%;z-index:0}.kbig{z-index:1}
-.kfl{position:absolute;left:0;top:0;width:${W}px;height:${H}px;opacity:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 75% 45% at 50% 50%,${P.a},transparent 72%)}
+.kfl{position:absolute;left:0;top:0;width:${W}px;height:${H}px;opacity:0;pointer-events:none;z-index:0;mix-blend-mode:screen;background:radial-gradient(ellipse 95% 60% at 50% 50%,${P.a},transparent 78%)}
 .kgl{position:absolute;left:0;width:${W}px;opacity:0;pointer-events:none;mix-blend-mode:${L ? "soft-light" : "screen"};background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,${L ? 0.9 : 0.8}) 50%,transparent 65%)}
 .kpx{position:absolute;background:${P.a};border-radius:3px;box-shadow:0 0 18px ${P.a};opacity:0}
 .nt{position:absolute;display:flex;align-items:center;gap:26px;padding:0 34px;border-radius:40px;background:${L ? "rgba(255,255,255,.94)" : "rgba(30,32,40,.86)"};box-shadow:0 24px 60px rgba(0,0,0,${L ? 0.16 : 0.5}),0 0 0 2px ${L ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.08)"} inset;transform-origin:50% 0;color:${L ? "#16181D" : "#F2F4F8"}}

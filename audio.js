@@ -144,7 +144,7 @@ function mix({ video, voice, sfx = [], out, total, keepVideoAudio = false, voice
     sfxLabels.push(`[x${n}]`);
     n++;
   }
-  fx.push(`[1:a]atrim=0:${total},afade=t=in:d=0.6,afade=t=out:st=${Math.max(0, total - 1.2)}:d=1.2,volume=${useBed ? 0.22 : 0}[bed]`);
+  fx.push(`[1:a]atrim=0:${total},afade=t=in:d=0.6,afade=t=out:st=${Math.max(0, total - 1.2)}:d=1.2,volume=${useBed ? (voice ? 0.16 : 0.22) : 0}[bed]`);
   let bed = "[bed]";
   const layers = [];
   if (voiceIdx !== null) {

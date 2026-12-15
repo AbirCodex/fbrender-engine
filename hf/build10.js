@@ -10,7 +10,9 @@ const path = require("path");
 const A = require("./assets");
 
 const W = 1080, H = 1920, CX = 540;
-const STAGE = { top: 300, bot: 1120, cy: 700 };
+// v16 (Abir Dec 15: "a little lower, middle or just below the middle"): the main element sits around the frame's
+// centre, where eyes rest in vertical video, inside the 20-70% band clear of the Reels UI; was top 300 / cy 700.
+const STAGE = { top: 420, bot: 1250, cy: 860 };
 const CAP = { top: 1420, h: 150 }; // owner Dec 13: subtitles lower, clear of cards; Reels UI keeps the bottom 280 px (stays above y 1640)
 const SIDE = 96;
 const NM = path.join(__dirname, "..", "node_modules");
@@ -420,7 +422,7 @@ SC.end = (sc, X, S, D) => {
 SC.proof = (sc, X, S, D) => {
   const id = X.id, sh = sc._shot, d = sc._repo || {};
   if (!sh) return SC.logo({ brand: sc.kind === "repo" || sc.repo ? "github" : undefined, icon: "magnifying-glass-tilted-left", label: sc.label || sc.repo || "" }, X, S, D);
-  const fw = 960, bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 70, wh = 1010, k = fw / sh.w, ih = Math.round(sh.h * k);
+  const fw = 960, bar = 66, wx = (W - fw) / 2, wy = STAGE.top - 110, wh = 1000, k = fw / sh.w, ih = Math.round(sh.h * k);
   const vx = fw / 2, vy = wh * 0.4;
   const K = (q) => ({ x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k });
   const B = sh.box ? K(sh.box) : null, lines = (sh.lines || []).slice(0, 4).map(K);
@@ -568,7 +570,7 @@ SC.kinetic = (sc, X, S, D) => {
     const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor(maxW / (len * X.F.em * 1.02))));
     const two = fs < 150 && big.includes(" ");
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
-    const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = STAGE.cy + 10;
+    const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = Math.round(H / 2); // the key word sits on the frame centre (50%)
     html += `<div class="kb" id="${id}b${k}">` +
       (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - (X.page === "BN" ? 112 : 88))}px">${esc(num(X.page, small))}</div>` : "") +
       `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +

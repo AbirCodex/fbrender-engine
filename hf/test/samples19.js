@@ -20,3 +20,5 @@ const scenes = [
 ];
 const vo = ["ক্রিয়েটিভ ফ্যাটিগ দেখা মানেই খরচ দ্বিগুণ।", "মেটা হেল্প সেন্টারেই এই সরাসরি হিসাব দেওয়া আছে।", "আগের অ্যাডের চেয়ে খরচ দুই গুণ হলেই ফ্যাটিগ ওঠে।", "খরচ বাড়তে শুরু করলেই আগে ক্রিয়েটিভ লিমিটেড দেখায়।", "তখন পুরোনো অ্যাড বন্ধ না করে নতুন ভিজ্যুয়াল যোগ করুন।", "মনে রাখবেন, পেজের অন্য ক্যাম্পেইনের ভিউও মেটা হিসাব করে।", "সমাধানের পুরো ধাপ প্রথম কমেন্টে আছে।"];
 module.exports = { bn5_live: { page: "BN", handle: "@adcodelab", engine: "hf", look: "cinema", scenes, captions: words(vo, scenes) } };
+// v20 desktop screenshot check: the EN news sample from samples18 too (its proof is a Google Ads Help page)
+module.exports.en_news = require("./samples18").en_news;

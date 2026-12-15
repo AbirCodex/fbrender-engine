@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 
 const UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const UA_DESK = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const BLOCKED = /searchengineland\.com/i; // sites that turn robots away (same list as the writer rules)
 
 function findChrome() {
@@ -120,6 +121,72 @@ async function pageShot(browser, url, find, { dark = false, width = 390, view = 
   } finally { await pg.close().catch(() => {}); }
 }
 
+// v20 (Abir, Dec 15: "the text can't be read and it zooms in too much; take the whole browser screenshot, zoom the
+// page 125-150% as needed, then mark the words"): the page as a real desktop browser shows it. One viewport
+// (1280x800 css px) at 3x pixels, the page zoomed 100/125/150% by its own text size so body text is large, the
+// words placed at about 40% of the screen. The reel first shows this whole screen, then moves in only as far as
+// the marked line needs to read on a phone.
+async function desktopShot(browser, url, find, { dark = false } = {}) {
+  if (!/^https:\/\//.test(url) || BLOCKED.test(url)) return null;
+  const VW = 1280, VH = 800;
+  const pg = await browser.newPage();
+  try {
+    await pg.setUserAgent(UA_DESK);
+    await pg.setViewport({ width: VW, height: VH, deviceScaleFactor: 3 });
+    await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
+    await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await new Promise((r) => setTimeout(r, 2500));
+    await pg.evaluate(() => Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 4000))])).catch(() => {});
+    await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true],[role=dialog],[id*=onetrust i],[class*=onetrust i],#CybotCookiebotDialog,[id*=intercom i],[class*=intercom i],[id*=drift-widget i],#hubspot-messages-iframe-container,.crisp-client,[class*=newsletter-popup i],[class*=modal-backdrop i]{display:none!important}*{caret-color:transparent!important}" });
+    const find1 = (want) => pg.evaluate((want) => {
+      const ws = String(want || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (!ws.length) return null;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes = []; let all = "";
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) { const el = n.parentElement; if (!el || !el.offsetParent) continue; nodes.push({ n, at: all.length }); all += n.nodeValue.toLowerCase(); }
+      const re = new RegExp(ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+      const m = re.exec(all);
+      if (!m) return null;
+      const i = m.index, len = m[0].length;
+      const pos = (k, end) => { let j = nodes.length - 1; while (j > 0 && (end ? nodes[j].at >= k : nodes[j].at > k)) j--; return { node: nodes[j].n, off: Math.min(k - nodes[j].at, nodes[j].n.nodeValue.length), j }; };
+      const a = pos(i, false), b = pos(i + len, true);
+      const rs = [];
+      for (let j = a.j; j <= b.j; j++) {
+        const nd = nodes[j].n, r = document.createRange();
+        try { r.setStart(nd, j === a.j ? a.off : 0); r.setEnd(nd, j === b.j ? b.off : nd.nodeValue.length); } catch (e) { continue; }
+        for (const q of r.getClientRects()) if (q.width > 2 && q.height > 2) rs.push(q);
+      }
+      if (!rs.length) return null;
+      const lines = [];
+      for (const q of rs.sort((u, v) => u.top - v.top || u.left - v.left)) {
+        const L = lines.find((l) => Math.abs(l.cy - (q.top + q.height / 2)) < q.height * 0.5);
+        if (L) { L.x0 = Math.min(L.x0, q.left); L.x1 = Math.max(L.x1, q.right); L.y0 = Math.min(L.y0, q.top); L.y1 = Math.max(L.y1, q.bottom); }
+        else lines.push({ cy: q.top + q.height / 2, x0: q.left, x1: q.right, y0: q.top, y1: q.bottom });
+      }
+      const fs = parseFloat(getComputedStyle(a.node.parentElement).fontSize) || 16;
+      return { lines: lines.map((l) => ({ x: l.x0, y: l.y0, w: l.x1 - l.x0, h: l.y1 - l.y0 })), fs, docY: lines[0].y0 + scrollY };
+    }, want);
+    let hit = await find1(find);
+    if (!hit) return null;
+    // page zoom by the words' own size: small text 150%, normal 125%, already large 100% (at most the page width)
+    const z = hit.fs < 15 ? 1.5 : hit.fs < 19 ? 1.25 : 1;
+    if (z !== 1) { await pg.evaluate((z) => { document.documentElement.style.zoom = String(z); }, z); await new Promise((r) => setTimeout(r, 500)); }
+    hit = (await find1(find)) || hit;
+    // put the words at about 40% of the screen, then read their place again in the screen's own coordinates
+    await pg.evaluate((y) => scrollTo(0, Math.max(0, y - innerHeight * 0.4)), hit.docY);
+    await new Promise((r) => setTimeout(r, 900));
+    await pg.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("visibility", "hidden", "important"); } });
+    hit = await find1(find);
+    if (!hit || hit.lines.some((l) => l.y < 0 || l.y + l.h > VH)) return null;
+    const buf = await pg.screenshot({ type: "png" });
+    const L = hit.lines, x0 = Math.min(...L.map((l) => l.x)), y0 = Math.min(...L.map((l) => l.y)), x1 = Math.max(...L.map((l) => l.x + l.w)), y1 = Math.max(...L.map((l) => l.y + l.h));
+    return { buf: Buffer.from(buf), w: VW, h: VH, desktop: true, zoom: z, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, lines: L, fs: hit.fs, detail: null, text: find, host: new URL(url).hostname.replace(/^www\./, ""), found: true };
+  } catch (e) {
+    if (process.env.SHOT_DEBUG) console.error("desktopShot", url, e.message);
+    return null;
+  } finally { await pg.close().catch(() => {}); }
+}
+
 // fills sc._shot (and sc._repo for GitHub) on every proof scene; `dark` follows the reel's palette
 async function prepare(scenes, { dark = false } = {}) {
   if (!scenes.some((s) => s.type === "proof")) return scenes;
@@ -138,7 +205,8 @@ async function prepare(scenes, { dark = false } = {}) {
         if (s._shot) s._shot.host = `github.com/${p.owner}/${p.name}`;
         if (!s._repo && s._shot && s._shot.stars != null) s._repo = { stars: s._shot.stars, forks: s._shot.forks };
       } else {
-        s._shot = await pageShot(b, s.url, s.find, { dark });
+        // v20: a page proof is the desktop browser screen; the phone-width strip stays as the fallback
+        s._shot = (s.view !== "mobile" && (await desktopShot(b, s.url, s.find, { dark }))) || (await pageShot(b, s.url, s.find, { dark }));
       }
       out.push(s);
     }
@@ -146,4 +214,4 @@ async function prepare(scenes, { dark = false } = {}) {
   } finally { await b.close(); }
 }
 
-module.exports = { prepare, pageShot };
+module.exports = { prepare, pageShot, desktopShot };

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/build*.js', 'hf/test/*17*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
+    paths: ['hf/build*.js', 'hf/test/*17*', 'hf/test/*18*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
 
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
       - name: Render samples
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples17
+          docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples18
       - name: Contact sheets (one frame a second)
         if: always()
         run: |

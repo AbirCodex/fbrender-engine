@@ -198,7 +198,8 @@ async function prepare(scenes, { dark = false } = {}) {
       if (sc.type !== "proof") { out.push(sc); continue; }
       const s = { ...sc };
       // v21: one page may take at most 90 s; a page that hangs becomes the plain logo scene, never a stuck reel
-      const cap = (p) => Promise.race([p, new Promise((r) => setTimeout(() => { console.log("page screenshot gave up after 90 s:", s.url || s.repo); r(null); }, 90000))]);
+      // A page capture may take at most 90 s; the timer is cleared when the capture ends, so it never logs a false give-up.
+      const cap = (p) => { let tm; return Promise.race([p, new Promise((r) => { tm = setTimeout(() => { console.log("page screenshot gave up after 90 s:", s.url || s.repo); r(null); }, 90000); })]).finally(() => clearTimeout(tm)); };
       if (s.kind === "repo" || (!s.url && s.repo)) {
         const p = repoKit.parse(s.repo);
         s._repo = await repoKit.data(s.repo);

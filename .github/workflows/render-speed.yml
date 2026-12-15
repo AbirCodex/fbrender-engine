@@ -48,7 +48,7 @@ jobs:
         if: always()
         run: |
           f=$(ls out/w2/*.mp4 2>/dev/null | head -n1); [ -n "$f" ] && docker run --rm -v "$PWD/out:/out" --entrypoint ffmpeg fbrender:test -v error -y -i "/out/w2/$(basename "$f")" -vf "fps=1,scale=360:-1,tile=6x5" -frames:v 1 /out/w2_sheet.png || true
-          rm -f out/*/*.wav
+          sudo chown -R "$(id -u):$(id -g)" out && rm -f out/*/*.wav
       - name: Save to the v13-speed branch
         if: always()
         run: |

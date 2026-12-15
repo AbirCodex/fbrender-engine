@@ -561,7 +561,9 @@ SC.kinetic = (sc, X, S, D) => {
   const said = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5);
   const ts = said.map((t, k) => (k === 0 ? S + 0.02 : Math.min(t - 0.3, S + D - 1.1 * (bs.length - k))));
   for (let k = 1; k < ts.length; k++) ts[k] = Math.max(ts[k], ts[k - 1] + 1.1);
-  const bigAt = ts.map((t, k) => (S === 0 && k === 0 ? 0 : Math.min(Math.max(t + 0.06, said[k] - 0.08), t + 0.6)));
+  // v17 (frame audit Dec 15): the key word comes in with its beat, so the centre is never empty between beats;
+  // the spoken word then lands as a punch on the word that is already there
+  const bigAt = ts.map((t, k) => (S === 0 && k === 0 ? 0 : t + 0.06));
   let html = "";
   const maxW = W - 2 * 70;
   bs.forEach((b, k) => {
@@ -574,6 +576,7 @@ SC.kinetic = (sc, X, S, D) => {
     html += `<div class="kb" id="${id}b${k}">` +
       (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - (X.page === "BN" ? 112 : 88))}px">${esc(num(X.page, small))}</div>` : "") +
       `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +
+      (S === 0 && k === 0 ? `<div class="kul" id="${id}u${k}" style="top:${Math.round(cy + bh / 2 - 6)}px"></div><div class="kgl" id="${id}l${k}" style="top:${Math.round(cy - bh / 2)}px;height:${bh}px"></div>` : "") +
       (sub ? `<div class="ksub" id="${id}p${k}" style="top:${Math.round(cy + bh / 2 + 34)}px"><span>${esc(num(X.page, sub))}</span></div>` : "") +
       [0, 1, 2, 3, 4, 5].map((j) => { const a = (j / 6) * Math.PI * 2 + k, rx = 470, ry = bh / 2 + 70; const x = CX + Math.cos(a) * rx * (0.75 + (j % 2) * 0.2), y = cy + Math.sin(a) * ry; const z = 14 + ((j * 7 + k * 3) % 3) * 6; return `<i class="kpx" id="${id}x${k}_${j}" style="${at(x, y, z, z)}"></i>`; }).join("") +
       `</div>`;
@@ -583,7 +586,18 @@ SC.kinetic = (sc, X, S, D) => {
     const tb = bigAt[k];
     if (tb <= 0) tl.push(`gsap.set("#${id}g${k}",{opacity:1});`);
     else tl.push(`tl.fromTo("#${id}g${k}",{opacity:0,scale:1.28,filter:"blur(22px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:.38,ease:"expo.out"},${r3(tb)});`);
-    tl.push(`tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - tb - 0.45))},ease:"none"},${r3(tb + 0.4)});`);
+    if (S === 0 && k === 0) {
+      // v17 hook (frame audit Dec 15: all 20 reels sat still for the first 3 s): frame one stays the readable
+      // thumbnail, then within 1 s a light sweeps the key word, an accent bar draws under it and the camera pushes in
+      const pe = Math.max(0.8, Math.min(2.4, t1 - 0.3));
+      tl.push(`tl.fromTo("#${id}g${k}",{scale:1},{scale:1.12,duration:${r3(pe)},ease:"power2.out"},0.08);`,
+        `tl.fromTo("#${id}l${k}",{xPercent:-120,opacity:1},{xPercent:120,duration:.7,ease:"power2.inOut"},0.25);`,
+        `tl.fromTo("#${id}u${k}",{scaleX:0},{scaleX:1,duration:.45,ease:"expo.out"},0.45);`);
+    } else tl.push(`tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - tb - 0.45))},ease:"none"},${r3(tb + 0.4)});`);
+    // the spoken key word: a short punch and glow flash when the voice reaches it (skipped if it is said at once)
+    const hit = said[k];
+    if (Number.isFinite(hit) && hit > tb + 0.3 && hit < t1 - 0.25) tl.push(`tl.fromTo("#${id}g${k}",{filter:"brightness(1.35)"},{filter:"brightness(1)",duration:.35,ease:"power2.out"},${r3(hit - 0.04)});`,
+      `tl.to("#${id}g${k}",{keyframes:[{y:-14,duration:.09,ease:"power2.out"},{y:0,duration:.22,ease:"back.out(3)"}]},${r3(hit - 0.04)});`);
     if (sub) tl.push(`tl.fromTo("#${id}p${k}",{opacity:0,y:36,scale:.86},{opacity:1,y:0,scale:1,duration:.4,ease:"back.out(2)"},${r3(tb + 0.25)});`);
     tl.push(`tl.fromTo("#${id}b${k} .kpx",{opacity:0,scale:0},{opacity:1,scale:1,duration:.18,stagger:.05,ease:"back.out(3)"},${r3(tb + 0.15)});`,
       `tl.to("#${id}b${k} .kpx",{opacity:.25,duration:.22,stagger:{each:.07,yoyo:true,repeat:3},ease:"sine.inOut"},${r3(tb + 0.55)});`);
@@ -666,13 +680,22 @@ function build(spec, dir, opts = {}) {
   const scenes = spec.scenes || [];
   const starts = [];
   let t = 0;
-  for (const sc of scenes) { starts.push(r3(t)); t += Math.max(1.2, Number(sc.sec) || 3); }
+  // v17 (frame audit Dec 15: the comment card sat 4-6 s at the end of every reel): the last end card lasts only
+  // as long as its spoken line plus 0.5 s, at least 1.6 s
+  const secs = scenes.map((sc) => Math.max(1.2, Number(sc.sec) || 3));
+  { const k = scenes.length - 1, sc = scenes[k];
+    if (sc && sc.type === "end") {
+      const S0 = secs.slice(0, k).reduce((a, b) => a + b, 0);
+      const last = (spec.captions || []).filter((w) => w.start >= S0 - 0.05).reduce((m, w) => Math.max(m, w.end), S0);
+      secs[k] = r3(Math.min(secs[k], Math.max(1.6, last - S0 + 0.5)));
+    } }
+  for (const s of secs) { starts.push(r3(t)); t += s; }
   const total = r3(Math.max(t, (spec.captions?.at(-1)?.end || 0) + 0.6));
   const kinds = TRANS[st.trans];
   const tl = [], sfx = [], noCapWin = [];
   let html = "";
   scenes.forEach((sc, i) => {
-    const S = starts[i], D = Math.max(1.2, Number(sc.sec) || 3), E = r3(S + D);
+    const S = starts[i], D = secs[i], E = r3(S + D);
     const X = { ...X0, id: `s${i}`, i, words: (spec.captions || []).filter((w) => w.start >= S - 0.05 && w.start < E) };
     const v = route(sc)(sc, X, S, D);
     html += `<div class="scene" id="s${i}"><div class="cam">${v.html}</div></div>`;
@@ -774,6 +797,8 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .kb{position:absolute;inset:0;opacity:0}.ksm{position:absolute;left:0;width:${W}px;text-align:center;font-size:54px;font-weight:600;color:var(--dim);letter-spacing:.02em}
 .kbig{position:absolute;left:0;width:${W}px;text-align:center;line-height:1.02;font-weight:${Math.max(800, F.w)};letter-spacing:-0.02em;color:${L ? P.fg : P.a};text-shadow:0 0 ${L ? 0 : 28}px ${P.a},0 0 ${L ? 40 : 90}px color-mix(in srgb,${P.a} ${L ? 35 : 60}%,transparent),0 ${L ? 10 : 0}px ${L ? 30 : 0}px rgba(0,0,0,.12);white-space:normal;transform-origin:50% 55%}
 .ksub{position:absolute;left:0;width:${W}px;text-align:center}.ksub span{display:inline-block;padding:.12em .6em .16em;border-radius:.6em;background:${P.a};color:${P.onA};font-size:62px;font-weight:${F.w};transform:rotate(-2deg);box-shadow:0 0 0 3px color-mix(in srgb,${P.a} 40%,transparent),0 0 46px color-mix(in srgb,${P.a} 55%,transparent)}
+.kul{position:absolute;left:${(W - 520) / 2}px;width:520px;height:14px;border-radius:7px;background:${P.a};box-shadow:0 0 24px ${P.a};transform:scaleX(0);transform-origin:0 50%}
+.kgl{position:absolute;left:0;width:${W}px;opacity:0;pointer-events:none;mix-blend-mode:${L ? "soft-light" : "screen"};background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,${L ? 0.9 : 0.55}) 50%,transparent 65%)}
 .kpx{position:absolute;background:${P.a};border-radius:3px;box-shadow:0 0 18px ${P.a};opacity:0}
 .nt{position:absolute;display:flex;align-items:center;gap:26px;padding:0 34px;border-radius:40px;background:${L ? "rgba(255,255,255,.94)" : "rgba(30,32,40,.86)"};box-shadow:0 24px 60px rgba(0,0,0,${L ? 0.16 : 0.5}),0 0 0 2px ${L ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.08)"} inset;transform-origin:50% 0;color:${L ? "#16181D" : "#F2F4F8"}}
 .nt>b{flex:0 0 92px;height:92px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:${L ? "#F1F2F6" : "rgba(255,255,255,.1)"};padding:16px}.nt>b svg{width:100%;height:100%}

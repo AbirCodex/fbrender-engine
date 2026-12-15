@@ -22,3 +22,6 @@ const vo = ["ক্রিয়েটিভ ফ্যাটিগ দেখা �
 module.exports = { bn5_live: { page: "BN", handle: "@adcodelab", engine: "hf", look: "cinema", scenes, captions: words(vo, scenes) } };
 // v20 desktop screenshot check: the EN news sample from samples18 too (its proof is a Google Ads Help page)
 module.exports.en_news = require("./samples18").en_news;
+// v21 fault check: the rembg hook (dark GitHub mark on a dark tile) and the BN news reel (২x counter)
+module.exports.bn_tool = require("./samples18").bn_tool;
+module.exports.bn_news = require("./samples18").bn_news;

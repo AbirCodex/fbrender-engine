@@ -110,10 +110,22 @@ const float = (sel, t, dur, amp = 10) => (dur > 1.4 ? `tl.to(${J(sel)},{y:${-amp
 const shine = (sel, t) => `tl.fromTo(${J(sel + " .shine")},{xPercent:-160},{xPercent:160,duration:.9,ease:"power2.inOut"},${r3(t)});`;
 
 // a tile holding a logo or an icon; brand logos sit on the card colour, never recoloured
+// v21 (sample check: the dark GitHub mark disappeared on a dark glass tile): on a dark palette, a full-colour logo's
+// near-black parts are drawn in the palette's text colour, so a black mark (GitHub, X, Notion, Vercel...) stays visible
+const lumOf = (hex) => { let h = hex.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); const v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+function lightenDark(svg) {
+  let out = svg.replace(/(fill|stroke)(=")(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})(")/g, (m, a, b, c, d) => (lumOf(c) < 0.18 ? `${a}${b}currentColor${d}` : m))
+    .replace(/(fill|stroke):\s*(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})/g, (m, a, c) => (lumOf(c) < 0.18 ? `${a}:currentColor` : m))
+    .replace(/(fill|stroke)(=")(black|#000)(")/gi, "$1$2currentColor$4");
+  // paths with no colour at all are drawn black by default
+  if (!/fill=|fill:/.test(out)) out = out.replace(/<svg/, '<svg fill="currentColor"');
+  return out;
+}
 function tile(X, el, size, id, extra = "") {
-  const e = A.element(el);
+  const e0 = A.element(el);
+  const e = e0 && !e0.mono && e0.kind === "brand" && X.P && !X.P.light ? { ...e0, svg: lightenDark(e0.svg), mono: lightenDark(e0.svg) !== e0.svg ? "part" : false } : e0;
   const pad = Math.round(size * (e.kind === "brand" ? 0.2 : 0.14));
-  const inner = e.mono ? `<div class="ti" style="color:var(--fg)">${e.svg}</div>` : `<div class="ti">${e.svg}</div>`;
+  const inner = e.mono ? `<div class="ti" style="color:var(--fg)">${e.svg}</div>` : `<div class="ti">${e.svg}</div>`; // "part": only the dark parts take --fg
   const tcls = e.kind === "brand" || X.tile !== "outline" ? `tile t-${X.tile}` : "tile t-card";
   return `<div class="${tcls}" id="${id}" style="width:${size}px;height:${size}px;padding:${pad}px;border-radius:${Math.round(size * 0.26)}px;${extra}">${inner}<i class="shine"></i></div>`;
 }
@@ -939,7 +951,9 @@ function odo(sel, at, dur, page) {
     for (var r = 0; r < 20; r++) { var q = document.createElement("span"); q.textContent = D[r % 10]; st.appendChild(q); }
     c.appendChild(st); el.appendChild(c); cols.push([st, d]);
   }
-  cols.forEach(function (p, k) { tl.fromTo(p[0], { yPercent: 0 }, { yPercent: -(p[1] + 10) * 5, duration: dur + k * 0.09, ease: "expo.out" }, at); });
+  // v21 (sample check: a BN "২x" counter showed "৮x" on its way): the leading digit only counts up to its value, so no
+  // frame shows a bigger number than the real one; the other digits still spin once like an odometer
+  cols.forEach(function (p, k) { var steps = k === 0 ? p[1] : p[1] + 10; tl.fromTo(p[0], { yPercent: 0 }, { yPercent: -steps * 5, duration: dur + k * 0.09, ease: k === 0 ? "power2.out" : "expo.out" }, at); });
   tl.fromTo(el, { scale: 1 }, { scale: 1.1, duration: .16, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 60%" }, at + dur + cols.length * 0.09 - 0.1);
 }
 // small dots flying out when a number lands

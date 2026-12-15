@@ -78,6 +78,18 @@ function toV10(sc) {
   if (sc.type === "repo" && /^[\w.-]+\/[\w.-]+$/.test(String(sc.repo || sc.name || ""))) return { type: "proof", sec: sc.sec, kind: "repo", repo: sc.repo || sc.name, send: sc.send };
   if (sc.type === "statement") return { ...sc, type: "hook", text: sc.text };
   if (sc.type === "chips") return { ...sc, type: "points" };
+  // v16: punch words become kinetic text (the [bracketed] word, else the longest, is the huge one); a notification
+  // mock becomes the stacked notifications scene
+  if (sc.type === "punch" && Array.isArray(sc.words) && sc.words.length) {
+    const ws = sc.words.map(String);
+    let k = ws.findIndex((w) => /\[.*\]/.test(w));
+    if (k < 0) k = ws.reduce((b, w, i) => ([...w.replace(/[\[\]]/g, "")].length > [...ws[b].replace(/[\[\]]/g, "")].length ? i : b), 0);
+    const clean = (a) => a.map((w) => w.replace(/[\[\]]/g, "")).join(" ");
+    return { type: "kinetic", sec: sc.sec, send: sc.send, small: clean(ws.slice(0, k)), big: clean([ws[k]]), sub: clean(ws.slice(k + 1)) };
+  }
+  if (sc.type === "mock" && /notif/i.test(String(sc.kind || "")) && Array.isArray(sc.lines) && sc.lines.length) {
+    return { type: "notify", sec: sc.sec, send: sc.send, brand: sc.brand, icon: sc.icon, app: sc.app || sc.title, items: sc.lines.slice(0, 4).map((l) => (typeof l === "string" ? { title: l } : l)) };
+  }
   if (sc.type === "terminal") return { ...sc, lines: (sc.lines || []).map((l) => (typeof l === "string" ? { cmd: l.replace(/^\s*\$\s*/, "") } : l)) };
   return sc;
 }

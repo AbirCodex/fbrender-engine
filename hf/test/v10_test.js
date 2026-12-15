@@ -35,11 +35,12 @@ function check(name, spec, out) {
   for (const m of html.matchAll(/class="([^"]*)" style="left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g)) {
     if (/\bup\b/.test(m[1])) continue; // orbit satellites are placed inside their ring
     const [l, t, w, h] = m.slice(2).map(Number);
-    if (l < 40 || l + w > 1040 || t < 230 || t + h > 1215) errs.push(`box outside stage: left ${l} top ${t} w ${w} h ${h}`);
+    // v16: stage moved to the frame centre (420-1250); captions start at 1420, so boxes end by 1390
+    if (l < 40 || l + w > 1040 || t < 270 || t + h > 1390) errs.push(`box outside stage: left ${l} top ${t} w ${w} h ${h}`);
   }
   for (const m of html.matchAll(/class="lbl" id="[^"]+" style="left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px/g)) {
     const [l, t, w] = m.slice(1).map(Number);
-    if (l < 60 || l + w > 1020 || t > 1150) errs.push(`label outside stage: left ${l} top ${t} w ${w}`);
+    if (l < 60 || l + w > 1020 || t > 1270) errs.push(`label outside stage: left ${l} top ${t} w ${w}`);
   }
   // every scene must carry a picture (logo/icon svg or a diagram), not only words
   const scenes = html.split('<div class="scene"').slice(1);

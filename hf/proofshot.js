@@ -197,16 +197,18 @@ async function prepare(scenes, { dark = false } = {}) {
     for (const sc of scenes) {
       if (sc.type !== "proof") { out.push(sc); continue; }
       const s = { ...sc };
+      // v21: one page may take at most 90 s; a page that hangs becomes the plain logo scene, never a stuck reel
+      const cap = (p) => Promise.race([p, new Promise((r) => setTimeout(() => { console.log("page screenshot gave up after 90 s:", s.url || s.repo); r(null); }, 90000))]);
       if (s.kind === "repo" || (!s.url && s.repo)) {
         const p = repoKit.parse(s.repo);
         s._repo = await repoKit.data(s.repo);
         const desc = s._repo && s._repo.desc ? s._repo.desc.trim() : "", first = desc ? (desc.length <= 140 ? desc : desc.split(/(?<=\.)\s/)[0]) : "@og";
-        s._shot = p ? await pageShot(b, `https://github.com/${p.owner}/${p.name}`, s.find || first, { dark }) : null;
+        s._shot = p ? await cap(pageShot(b, `https://github.com/${p.owner}/${p.name}`, s.find || first, { dark })) : null;
         if (s._shot) s._shot.host = `github.com/${p.owner}/${p.name}`;
         if (!s._repo && s._shot && s._shot.stars != null) s._repo = { stars: s._shot.stars, forks: s._shot.forks };
       } else {
         // v20: a page proof is the desktop browser screen; the phone-width strip stays as the fallback
-        s._shot = (s.view !== "mobile" && (await desktopShot(b, s.url, s.find, { dark }))) || (await pageShot(b, s.url, s.find, { dark }));
+        s._shot = (s.view !== "mobile" && (await cap(desktopShot(b, s.url, s.find, { dark })))) || (await cap(pageShot(b, s.url, s.find, { dark })));
       }
       out.push(s);
     }

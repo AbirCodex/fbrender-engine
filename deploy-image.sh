@@ -58,6 +58,9 @@ curl -fsSL -o "$WORK/fbrender-image.sha256" "https://github.com/$REPO/releases/d
 echo "loading image ..."
 docker load -i "$WORK/fbrender-image.tar.gz" >/dev/null
 docker tag "$OLDIMG" fbrender:prev
+# v21: keep the old container's log (removing the container deletes it); last 10 kept in /root/fbrender-logs
+mkdir -p /root/fbrender-logs && docker logs "$NAME" > "/root/fbrender-logs/$(date -u +%Y%m%d-%H%M%S).log" 2>&1 || true
+ls -1t /root/fbrender-logs/*.log 2>/dev/null | tail -n +11 | xargs -r rm -f
 docker tag fbrender:ci "fbrender:$TAG"
 
 docker rm -f "$NAME" >/dev/null

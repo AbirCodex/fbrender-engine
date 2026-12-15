@@ -95,10 +95,16 @@ function toV10(sc) {
 }
 
 // spec: { page, look, seed, handle, scenes, voiceover: [line per scene] }
-async function renderReelHF({ spec, voiceWav, work, out }) {
+async function renderReelHF({ spec, voiceWav, work, out, onStage }) {
   fs.mkdirSync(work, { recursive: true });
+  // v21 (Dec 15, renders "stuck" for 41 min with no trace): every stage is logged with its time, and the job knows
+  // which stage it is in, so a slow or stuck render says where it is
+  const tag = path.basename(work), t0 = Date.now();
+  let cur = null, curAt = t0;
+  const stage = (name) => { const now = Date.now(); if (cur) console.log(`[${tag}] ${cur} took ${((now - curAt) / 1000).toFixed(1)} s`); cur = name; curAt = now; if (name) console.log(`[${tag}] ${name} ...`); if (onStage) onStage(name); };
   let scenes = spec.scenes, captions = spec.captions || [], cleanWav = null, timing = null;
   if (voiceWav) {
+    stage("voice timing");
     cleanWav = path.join(work, "vo.wav");
     cleanVoice(voiceWav, cleanWav);
     timing = align(spec.voiceover || [], cleanWav, spec.page === "EN" ? "en" : "bn");
@@ -119,15 +125,21 @@ async function renderReelHF({ spec, voiceWav, work, out }) {
   // proof scenes (plan v12): fetch the live page screenshots first, in the reel palette's light or dark look
   if (use10 && scenes.some((s) => s.type === "proof")) {
     const st = v10.pickStyle(spec.seed, spec.avoid || [], spec.style || {});
+    stage("page screenshots");
     scenes = await require("./hf/proofshot").prepare(scenes, { dark: !v10.PALETTES[st.pal].light });
   }
+  stage("build scenes");
   const useX = !use10 && Boolean(spec.template && explainer.TEMPLATES[spec.template]);
   const built = (use10 ? v10.build : useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
   const { total, variant } = built;
   if (use10 && built.style) RECENT[spec.page] = [...(RECENT[spec.page] || []), built.style].slice(-6);
   const silent = path.join(work, "silent.mp4");
+  stage("video render");
   await runGroup(HF, ["render", "-o", silent, "-w", HF_WORKERS, "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: HF_TIMEOUT_MS });
+  stage("sound mix");
   mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
+  stage(null);
+  console.log(`[${tag}] reel ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines, timing: timing.method, timing_score: timing.score }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }
 

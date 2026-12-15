@@ -210,7 +210,7 @@ async function runJob(id, b) {
   }
   let result;
   if (b.engine === "hf") {
-    result = await renderReelHF({ spec: b.spec, voiceWav, work, out });
+    result = await renderReelHF({ spec: b.spec, voiceWav, work, out, onStage: (n) => { const j = jobs.get(id); if (j && n) { j.stage = n; j.stageAt = Date.now(); } } });
   } else {
     // Remotion engine keeps its own bed and SFX; the clean voice is laid on top and scenes follow the voice timing.
     let scenes = b.spec.scenes, timing = null, clean = null;
@@ -242,8 +242,16 @@ async function pump() {
   const { id, body } = queue.shift();
   const job = jobs.get(id);
   job.status = "running"; job.started = Date.now();
-  try { Object.assign(job, await runJob(id, body), { status: "done" }); }
-  catch (err) { console.error(err); job.status = "failed"; job.error = String(err.stderr || err.message || err).slice(-1500); }
+  console.log(`[job-${id}] started (${body.engine || "remotion"}, ${queue.length} waiting)`);
+  // v21: one job may run at most JOB_LIMIT_MIN (default 32) minutes. Past that it is marked failed with the stage it
+  // was in, and the line moves on, so W11 gets a clear failure before its 40-minute guard instead of silence.
+  const LIMIT = Number(process.env.JOB_LIMIT_MIN || 32) * 60e3;
+  let watchdog;
+  const limit = new Promise((_, rej) => { watchdog = setTimeout(() => rej(new Error(`stopped after ${LIMIT / 60e3} min, stuck in stage: ${job.stage || "start"}`)), LIMIT); });
+  try { Object.assign(job, await Promise.race([runJob(id, body), limit]), { status: "done" }); }
+  catch (err) { console.error(`[job-${id}] failed:`, err.message || err); job.status = "failed"; job.error = String(err.stderr || err.message || err).slice(-1500); }
+  clearTimeout(watchdog);
+  console.log(`[job-${id}] ${job.status} after ${Math.round((Date.now() - job.started) / 1000)} s`);
   job.finished = Date.now();
   busy = false;
   setImmediate(pump);
@@ -263,7 +271,7 @@ app.post("/jobs/reel", (req, res) => {
 app.get("/jobs/:id", (req, res) => {
   const j = jobs.get(req.params.id);
   if (!j) return res.status(404).json({ error: "unknown job" });
-  res.json({ status: j.status, engine: j.engine, error: j.error, result: j.result, seconds: j.finished && j.started ? Math.round((j.finished - j.started) / 1000) : undefined });
+  res.json({ status: j.status, engine: j.engine, stage: j.stage, error: j.error, result: j.result, seconds: j.finished && j.started ? Math.round((j.finished - j.started) / 1000) : undefined });
 });
 app.get("/jobs/:id/video", (req, res) => {
   const j = jobs.get(req.params.id);

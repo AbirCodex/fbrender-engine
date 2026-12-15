@@ -43,7 +43,7 @@ const BGS = ["grid", "dots", "glow", "rays", "mesh"];
 const TILES = ["card", "glass", "outline"];
 const CAPS = ["pill", "color", "underline"];
 const ENTRY = ["pop", "rise", "flip"];
-const TRANS = [["zoom", "whip", "rise"], ["push", "iris", "zoom"], ["whip", "flip", "push"], ["rise", "zoom", "iris"]];
+const TRANS = [["zoom", "whip", "rise"], ["stripes", "iris", "zoom"], ["whip", "flip", "push"], ["rise", "stripes", "iris"]];
 const DIMS = { pal: PALETTES.length, font: 3, bg: BGS.length, tile: TILES.length, cap: CAPS.length, entry: ENTRY.length, trans: TRANS.length };
 
 // A candidate style is rejected if it shares more than 2 of the 7 dimensions with any recent reel, and the palette,
@@ -547,6 +547,69 @@ SC.terminal = (sc, X, S, D) => {
 };
 SC.shell = SC.terminal;
 
+// kinetic (v16, Abir's references Dec 15): one idea at a time. A tiny line of connecting words, the key word huge
+// with a glow, an optional pill underneath; the key word arrives from a blur on the spoken word and leaves in a blur.
+// sc: { beats: [{ small, big, sub, say }] } or one beat as { small, big, sub }. Numbers in big count as the hero.
+SC.kinetic = (sc, X, S, D) => {
+  const id = X.id, tl = [], sfx = [];
+  const bs = (sc.beats && sc.beats.length ? sc.beats : [sc]).slice(0, 3).filter((b) => plain(b.big || b.text));
+  if (!bs.length) return SC.logo({ icon: sc.text || "light-bulb", label: sc.text || "" }, X, S, D);
+  const ts = syncBeats(X, S, D, bs.map((b) => ({ text: plain(b.say || b.big || b.text) })), 0.05, 0.5);
+  let html = "";
+  const maxW = W - 2 * 70;
+  bs.forEach((b, k) => {
+    const big = num(X.page, plain(b.big || b.text)), small = plain(b.small || ""), sub = plain(b.sub || "");
+    const len = Math.max(1, [...big].length);
+    const fs = Math.max(120, Math.min(X.page === "BN" ? 250 : 290, Math.floor(maxW / (len * X.F.em * 1.02))));
+    const two = fs < 150 && big.includes(" ");
+    const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
+    const bh = Math.round(bfs * (two ? 2.1 : 1.1)), cy = STAGE.cy - 60;
+    html += `<div class="kb" id="${id}b${k}">` +
+      (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - 86)}px">${esc(num(X.page, small))}</div>` : "") +
+      `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +
+      (sub ? `<div class="ksub" id="${id}p${k}" style="top:${Math.round(cy + bh / 2 + 34)}px"><span>${esc(num(X.page, sub))}</span></div>` : "") +
+      [0, 1, 2, 3, 4, 5].map((j) => { const a = (j / 6) * Math.PI * 2 + k, rx = 470, ry = bh / 2 + 70; const x = CX + Math.cos(a) * rx * (0.75 + (j % 2) * 0.2), y = cy + Math.sin(a) * ry; const z = 14 + ((j * 7 + k * 3) % 3) * 6; return `<i class="kpx" id="${id}x${k}_${j}" style="${at(x, y, z, z)}"></i>`; }).join("") +
+      `</div>`;
+    const t0 = ts[k], t1 = k < bs.length - 1 ? ts[k + 1] - 0.05 : S + D;
+    tl.push(`tl.set("#${id}b${k}",{opacity:1},${r3(t0 - 0.02)});`);
+    if (small) tl.push(`tl.fromTo("#${id}s${k}",{opacity:0,y:24,filter:"blur(8px)"},{opacity:1,y:0,filter:"blur(0px)",duration:.28,ease:"power3.out"},${r3(t0)});`);
+    tl.push(`tl.fromTo("#${id}g${k}",{opacity:0,scale:1.28,filter:"blur(22px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:.38,ease:"expo.out"},${r3(t0 + 0.06)});`,
+      `tl.to("#${id}g${k}",{scale:1.045,duration:${r3(Math.max(0.4, t1 - t0 - 0.5))},ease:"none"},${r3(t0 + 0.44)});`);
+    if (sub) tl.push(`tl.fromTo("#${id}p${k}",{opacity:0,y:36,scale:.86},{opacity:1,y:0,scale:1,duration:.4,ease:"back.out(2)"},${r3(t0 + 0.3)});`);
+    tl.push(`tl.fromTo("#${id}b${k} .kpx",{opacity:0,scale:0},{opacity:1,scale:1,duration:.18,stagger:.05,ease:"back.out(3)"},${r3(t0 + 0.2)});`,
+      `tl.to("#${id}b${k} .kpx",{opacity:.25,duration:.22,stagger:{each:.07,yoyo:true,repeat:3},ease:"sine.inOut"},${r3(t0 + 0.6)});`);
+    if (k < bs.length - 1) tl.push(`tl.to("#${id}b${k}",{opacity:0,scale:.92,filter:"blur(16px)",duration:.2,ease:"power2.in"},${r3(t1 - 0.2)});`);
+    sfx.push({ name: k ? "pop" : "hit", at: t0 + 0.06, vol: k ? 0.26 : 0.3 });
+  });
+  return { html, tl, sfx, noCaps: true };
+};
+SC.hero = SC.kinetic;
+
+// notify (v16): app notifications drop in from the top and stack, the newest on top (e.g. payments arriving).
+// sc: { brand | icon, app, items: [{ title, text }] } ; numbers in the text are lit in the accent colour.
+SC.notify = (sc, X, S, D) => {
+  const id = X.id, tl = [], sfx = [], items = (sc.items || []).slice(0, 4);
+  if (!items.length) return SC.logo({ icon: sc.icon || "bell", label: sc.title || "" }, X, S, D);
+  const el = sc.brand ? { brand: sc.brand } : { icon: sc.icon || "bell" };
+  const e = A.element(el), ic = e.mono ? `<b style="color:var(--fg)">${e.svg}</b>` : `<b>${e.svg}</b>`;
+  const cw = 920, ch = 168, gap = 22, top = STAGE.top + 60;
+  const lit = (t) => esc(num(X.page, plain(t))).replace(/([$৳€£]?[0-9০-৯][0-9০-৯.,]*[%KkMm]?)/g, `<em>$1</em>`);
+  const ts = syncBeats(X, S, D, items.map((it) => ({ text: it.title || it.text })), 0.15, 0.8);
+  let html = "";
+  items.forEach((it, k) => {
+    html += `<div class="nt" id="${id}n${k}" style="left:${(W - cw) / 2}px;top:${top}px;width:${cw}px;height:${ch}px">${ic}<div><p><strong>${esc(num(X.page, plain(it.app || sc.app || sc.brand || "")))}</strong><span>${esc(plain(it.when || (X.page === "BN" ? "এখন" : "now")))}</span></p><h4>${lit(it.title || "")}</h4>${it.text ? `<h5>${lit(it.text)}</h5>` : ""}</div></div>`;
+  });
+  items.forEach((it, k) => {
+    tl.push(`tl.fromTo("#${id}n${k}",{opacity:0,y:-150,scale:.92,filter:"blur(10px)"},{opacity:1,y:0,scale:1,filter:"blur(0px)",duration:.45,ease:"back.out(1.6)"},${r3(ts[k])});`);
+    for (let j = 0; j < k; j++) { const depth = k - j; tl.push(`tl.to("#${id}n${j}",{y:${depth * (ch + gap) - depth * 6},scale:${r3(1 - depth * 0.035)},opacity:${r3(Math.max(0.45, 1 - depth * 0.18))},duration:.4,ease:"expo.out"},${r3(ts[k])});`); }
+    sfx.push({ name: "pop", at: ts[k], vol: 0.28 });
+  });
+  html += label(X, sc.label || sc.title || "", CX, top + items.length * (ch + gap) + 60, 900, `${id}l`, 58);
+  if (sc.label || sc.title) tl.push(enter(X, `#${id}l`, ts[items.length - 1] + 0.35, 0.4));
+  return { html, tl, sfx, noCaps: !!(sc.label || sc.title) };
+};
+SC.notifications = SC.notify;
+
 // anything else: map to the nearest element scene
 function route(sc) {
   if (SC[sc.type]) return SC[sc.type];
@@ -611,13 +674,19 @@ function build(spec, dir, opts = {}) {
     // scenes overlap by 0.15 s so a cut never shows an empty frame
     if (i === 0) tl.push(`gsap.set("#s0",{opacity:1});`);
     else {
-      const from = { zoom: `{scale:.8,opacity:0,filter:"blur(14px)"}`, whip: `{x:${d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:300,opacity:0,filter:"blur(12px)"}`, push: `{y:-320,opacity:0}`, flip: `{rotationY:${d * 70},transformPerspective:1400,opacity:0}`, iris: `{clipPath:"circle(0% at 50% 40%)",opacity:1}` }[kind];
-      const to = kind === "iris" ? `{clipPath:"circle(110% at 50% 40%)",duration:.42,ease:"power3.out"}` : `{x:0,y:0,scale:1,rotationY:0,opacity:1,filter:"blur(0px)",duration:.36,ease:"expo.out"}`;
-      tl.push(`tl.fromTo("#s${i}",${from},${to},${r3(S - 0.15)});`);
+      const from = { stripes: `{opacity:0}`, zoom: `{scale:.8,opacity:0,filter:"blur(14px)"}`, whip: `{x:${d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:300,opacity:0,filter:"blur(12px)"}`, push: `{y:-320,opacity:0}`, flip: `{rotationY:${d * 70},transformPerspective:1400,opacity:0}`, iris: `{clipPath:"circle(0% at 50% 40%)",opacity:1}` }[kind];
+      const to = kind === "stripes" ? `{opacity:1,duration:.01}` : kind === "iris" ? `{clipPath:"circle(110% at 50% 40%)",duration:.42,ease:"power3.out"}` : `{x:0,y:0,scale:1,rotationY:0,opacity:1,filter:"blur(0px)",duration:.36,ease:"expo.out"}`;
+      if (kind === "stripes") {
+        // v16 stripe wipe (Abir's references): accent bars sweep across, the new scene is under them when they leave
+        tl.push(`tl.fromTo("#swp",{opacity:1,clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:.16,ease:"power2.in"},${r3(S - 0.2)});`,
+          `tl.fromTo("#s${i}",${from},${to},${r3(S - 0.03)});`,
+          `tl.fromTo("#swp",{clipPath:"inset(0 0% 0 0)"},{clipPath:"inset(0 0% 0 100%)",duration:.2,ease:"power2.out",immediateRender:false},${r3(S - 0.02)});`,
+          `tl.set("#swp",{opacity:0},${r3(S + 0.2)});`);
+      } else tl.push(`tl.fromTo("#s${i}",${from},${to},${r3(S - 0.15)});`);
       sfx.push({ name: "whoosh", at: Math.max(0, S - 0.2), vol: 0.22 });
     }
     if (i < scenes.length - 1) {
-      const out = { zoom: `{scale:1.18,opacity:0,filter:"blur(12px)"}`, whip: `{x:${-d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:-260,opacity:0,filter:"blur(10px)"}`, push: `{y:320,opacity:0}`, flip: `{rotationY:${-d * 70},transformPerspective:1400,opacity:0}`, iris: `{opacity:0}` }[kinds[(i + 1) % kinds.length]];
+      const out = { stripes: `{opacity:0}`, zoom: `{scale:1.18,opacity:0,filter:"blur(12px)"}`, whip: `{x:${-d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:-260,opacity:0,filter:"blur(10px)"}`, push: `{y:320,opacity:0}`, flip: `{rotationY:${-d * 70},transformPerspective:1400,opacity:0}`, iris: `{opacity:0}` }[kinds[(i + 1) % kinds.length]];
       tl.push(`tl.to("#s${i}",{...${out},duration:.22,ease:"power2.in"},${r3(E - 0.12)});`);
     }
   });
@@ -690,6 +759,14 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .hk,.cue{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;display:flex;flex-wrap:wrap;justify-content:center;text-align:center;line-height:${F.lh};letter-spacing:${F.track};font-weight:${F.w}}
 .w{display:inline-block;margin:0 .14em}
 .acc{background:linear-gradient(var(--a),var(--a)) no-repeat 0 0/100% 100%;color:var(--onA);padding:0 .14em;border-radius:.14em}
+#swp{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(90deg,${P.a} 0 22px,${L ? "#FFFFFF" : "#05070C"} 22px 44px)}
+.kb{position:absolute;inset:0;opacity:0}.ksm{position:absolute;left:0;width:${W}px;text-align:center;font-size:54px;font-weight:600;color:var(--dim);letter-spacing:.02em}
+.kbig{position:absolute;left:0;width:${W}px;text-align:center;line-height:1.02;font-weight:${Math.max(800, F.w)};letter-spacing:-0.02em;color:${L ? P.fg : P.a};text-shadow:0 0 ${L ? 0 : 28}px ${P.a},0 0 ${L ? 40 : 90}px color-mix(in srgb,${P.a} ${L ? 35 : 60}%,transparent),0 ${L ? 10 : 0}px ${L ? 30 : 0}px rgba(0,0,0,.12);white-space:normal;transform-origin:50% 55%}
+.ksub{position:absolute;left:0;width:${W}px;text-align:center}.ksub span{display:inline-block;padding:.12em .6em .16em;border-radius:.6em;background:${P.a};color:${P.onA};font-size:62px;font-weight:${F.w};transform:rotate(-2deg);box-shadow:0 0 0 3px color-mix(in srgb,${P.a} 40%,transparent),0 0 46px color-mix(in srgb,${P.a} 55%,transparent)}
+.kpx{position:absolute;background:${P.a};border-radius:3px;box-shadow:0 0 18px ${P.a};opacity:0}
+.nt{position:absolute;display:flex;align-items:center;gap:26px;padding:0 34px;border-radius:40px;background:${L ? "rgba(255,255,255,.94)" : "rgba(30,32,40,.86)"};box-shadow:0 24px 60px rgba(0,0,0,${L ? 0.16 : 0.5}),0 0 0 2px ${L ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.08)"} inset;transform-origin:50% 0;color:${L ? "#16181D" : "#F2F4F8"}}
+.nt>b{flex:0 0 92px;height:92px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:${L ? "#F1F2F6" : "rgba(255,255,255,.1)"};padding:16px}.nt>b svg{width:100%;height:100%}
+.nt>div{flex:1;min-width:0}.nt p{display:flex;justify-content:space-between;font-size:30px;opacity:.7;margin-bottom:4px}.nt h4{font-size:40px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt h5{font-size:34px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt em{font-style:normal;color:${L ? "#0E9F4E" : "#3DDC84"}}
 .giant{position:absolute;left:0;width:${W}px;text-align:center;font-size:260px;line-height:1;color:var(--a);letter-spacing:-0.03em;white-space:nowrap}
 .wrong{position:absolute;left:0;width:${W}px;text-align:center;font-size:60px;color:var(--dim)}.wrong span{position:relative;display:inline-block}
 .wrong i{position:absolute;left:-6%;right:-6%;top:50%;height:8px;border-radius:4px;background:var(--bad);transform-origin:0 50%}
@@ -758,6 +835,7 @@ ${capCss}
 <div id="bgl" class="clip" data-start="0" data-duration="${total}" data-track-index="0"><div id="bg"></div><div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="bgp"></div><div id="vig"></div></div>
 <div id="scenes" class="clip" data-start="0" data-duration="${total}" data-track-index="1">${html}</div>
 <div id="caps" class="clip" data-start="0" data-duration="${total}" data-track-index="2">${cap.html}</div>
+<div id="swpl" class="clip" data-start="0" data-duration="${total}" data-track-index="3"><div id="swp"></div></div>
 </div>
 <script>
 window.__timelines = window.__timelines || {};

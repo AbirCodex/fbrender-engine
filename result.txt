@@ -1,0 +1,20 @@
+workers=2 seconds=262
+[voiced-bwLbEB] sound mix took 58.0 s
+[voiced-bwLbEB] reel ready in 261.2 s
+ok {"total":27.106,"style":"0.1.1.2.1.1.2","voice":{"duration":26.356,"lines":[{"start":0.02,"end":2.842,"spoken_end":2.301},{"start":2.842,"end":10.446,"spoken_end":9.686},{"start":10.446,"end":14.269,"spoken_end":13.508},{"start":14.269,"end":20.012,"spoken_end":19.412},{"start":20.012,"end":25.335,"spoken_end":24.595},{"start":25.335,"end":26.356,"spoken_end":26.356}],"timing":"ctc","timing_sco
+chrome left after w2: 0
+workers=1 seconds=259
+[voiced-WfWqj9] sound mix took 59.1 s
+[voiced-WfWqj9] reel ready in 258.1 s
+ok {"total":27.106,"style":"0.1.1.2.1.1.2","voice":{"duration":26.356,"lines":[{"start":0.02,"end":2.842,"spoken_end":2.301},{"start":2.842,"end":10.446,"spoken_end":9.686},{"start":10.446,"end":14.269,"spoken_end":13.508},{"start":14.269,"end":20.012,"spoken_end":19.412},{"start":20.012,"end":25.335,"spoken_end":24.595},{"start":25.335,"end":26.356,"spoken_end":26.356}],"timing":"ctc","timing_sco
+chrome left after w1: 0
+[voiced-XqMXrS] voice timing ...
+[voiced-XqMXrS] voice timing took 8.7 s
+[voiced-XqMXrS] page screenshots ...
+[voiced-XqMXrS] page screenshots took 5.5 s
+[voiced-XqMXrS] build scenes ...
+[voiced-XqMXrS] build scenes took 0.0 s
+[voiced-XqMXrS] video render ...
+render ran past 0.8 min and was stopped
+
+chrome left after time-out: 0

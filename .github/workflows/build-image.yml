@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['server.js', 'reelhf.js', 'hf/**', 'package.json', 'Dockerfile', 'src/**', '.github/workflows/build-image.yml']
+    paths: ['server.js', 'reelhf.js', 'qa.js', 'audio.js', 'hf/**', 'package.json', 'Dockerfile', 'src/**', '.github/workflows/build-image.yml']
 
 permissions:
   contents: write
@@ -54,6 +54,9 @@ jobs:
               process.exit(bad ? 1 : 0);
             })();
           '
+      - name: Reel QA check runs end to end (Dec 16 - a QA crash once failed every live reel)
+        run: |
+          docker exec fbr sh -c 'ffmpeg -v error -y -f lavfi -i testsrc2=s=1080x1920:d=12:r=30 -f lavfi -i sine=f=440:d=12 -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/qa_test.mp4 && mkdir -p /tmp/qawork && node -e "const q=require(\"/app/qa.js\"); const r=q.inspect(\"/tmp/qa_test.mp4\",\"/tmp/qawork\"); delete r.sheet_jpg_b64; console.log(JSON.stringify(r)); if(!r.frames || r.frames.error || r.frames.size!==\"1080x1920\") process.exit(1);"'
       - name: Server log
         if: always()
         run: docker logs fbr 2>&1 | tail -60

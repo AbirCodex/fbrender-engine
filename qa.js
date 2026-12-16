@@ -47,13 +47,13 @@ function frames(mp4, probeStreams) {
 function inspect(mp4, work, times) {
   const dur = duration(mp4);
   const at = (times && times.length ? times : [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.97].map((f) => f * dur)).slice(0, 8);
-  const frames = at.map((t, i) => {
+  const shots = at.map((t, i) => {
     const f = path.join(work, `qa${i}.jpg`);
     run("ffmpeg", ["-v", "error", "-y", "-ss", String(Math.max(0, Math.min(dur - 0.05, t))), "-i", mp4, "-frames:v", "1", "-vf", "scale=360:-1", f]);
     return f;
   }).filter((f) => fs.existsSync(f));
   const sheet = path.join(work, "qa_sheet.jpg");
-  run("ffmpeg", ["-v", "error", "-y", ...frames.flatMap((f) => ["-i", f]), "-filter_complex", `hstack=${frames.length}`, "-q:v", "4", sheet]);
+  run("ffmpeg", ["-v", "error", "-y", ...shots.flatMap((f) => ["-i", f]), "-filter_complex", `hstack=${shots.length}`, "-q:v", "4", sheet]);
   const probe = JSON.parse(spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height", "-of", "json", mp4], { encoding: "utf8" }).stdout || "{}");
   const loud = run("ffmpeg", ["-hide_banner", "-i", mp4, "-af", "ebur128", "-f", "null", "-"]);
   const lufs = Number([...loud.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop()?.[1]); // last match = the summary
@@ -62,7 +62,8 @@ function inspect(mp4, work, times) {
   const silent = (run("ffmpeg", ["-hide_banner", "-i", mp4, "-af", "silencedetect=noise=-45dB:d=2.5", "-vn", "-f", "null", "-"]).match(/silence_start/g) || []).length;
   return {
     duration: +dur.toFixed(2),
-    frames: frames(mp4, probe.streams),
+    // Dec 16: the frame check must never fail a render (a local variable named "frames" once hid this function).
+    frames: (() => { try { return frames(mp4, probe.streams); } catch (e) { return { pass: null, faults: [], error: String(e.message || e).slice(0, 160) }; } })(),
     streams: (probe.streams || []).map((s) => `${s.codec_type}:${s.codec_name}${s.width ? ` ${s.width}x${s.height}` : ""}`),
     lufs: Number.isFinite(lufs) ? lufs : null,
     black_segments: black, frozen_segments_over_4s: frozen, silent_gaps_over_2_5s: silent,

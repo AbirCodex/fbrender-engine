@@ -493,7 +493,9 @@ SC.proof = (sc, X, S, D) => {
     `tl.to("#${id}mbg",{attr:{stdDeviation:"0 0"},duration:${r3(sd * 0.5)},ease:"power2.out"},${r3(ts + sd * 0.45)});`, `tl.set("#${id}z",{filter:"none"},${r3(ts + sd)});`);
   if (Math.abs(land - startY) > 200) sfx.push({ name: "whoosh", at: ts, vol: 0.2 });
   let t = ts + sd + 0.12;
-  if (!B) { tl.push(`tl.to("#${id}z",{scale:1.14,x:${r3(-fw * 0.07)},duration:${r3(Math.max(0.6, S + D - t))},ease:"power1.inOut"},${r3(t)});`); return { html, tl, sfx }; }
+  // v23 (Dec 17 sample: with no marked words the slow 1.14x push cut the first letters of every line): the page keeps
+  // its full width and the camera reads on by scrolling a little further down instead
+  if (!B) { tl.push(`tl.to("#${id}z",{y:${r3(clampY(land - 180, 1))},duration:${r3(Math.max(0.6, S + D - t))},ease:"power1.inOut"},${r3(t)});`); return { html, tl, sfx }; }
   // 2 zoom in on the first line, sharp capture fades in
   const lh = Math.max(...lines.map((l) => l.h)) || B.h;
   // v20b (sample check): on a desktop screen the zoom stops where the whole marked passage still fits the window

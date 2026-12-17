@@ -1,0 +1,355 @@
+[
+ {
+  "name": "BN-1-20261216",
+  "props": {
+   "template": "T32",
+   "headline": "Meta Ads বাজেট: [CBO নাকি ABO]?",
+   "them": {
+    "label": "CBO (Campaign budget)",
+    "points": [
+     "পুরো ক্যাম্পেইনে ১টা বাজেট",
+     "ভালো অ্যাড সেটে অটো টাকা যায়",
+     "Sales ও Leads-এ ডিফল্ট চালু"
+    ]
+   },
+   "me": {
+    "label": "ABO (Ad set budget)",
+    "points": [
+     "প্রতি অ্যাড সেটে আলাদা বাজেট",
+     "টেস্টিংয়ে পুরো কন্ট্রোল থাকে",
+     "চাইলে ২০% বাজেট শেয়ার করা যায়"
+    ]
+   },
+   "micro_cue": "বিস্তারিত তুলনা প্রথম কমেন্টে",
+   "value": {
+    "kind": "money",
+    "text": "ভুল অ্যাড সেটে খরচ কমবে"
+   },
+   "renderer": "poster7",
+   "title": "Meta Ads বাজেট: [CBO নাকি ABO]?",
+   "visual": {
+    "kind": "vs",
+    "bad": "CBO",
+    "good": "ABO"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-20261216-0825",
+  "props": {
+   "title": "ফ্রিল্যান্সিং ও কনটেন্ট ক্রিয়েশনের [করমুক্ত] ঘোষণা",
+   "badge": "",
+   "visual": {
+    "kind": "launch"
+   },
+   "headline": "ফ্রিল্যান্সিং ও কনটেন্ট ক্রিয়েশনের [করমুক্ত] ঘোষণা",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-20261216-1050",
+  "props": {
+   "title": "এআই অপতথ্য ছড়াচ্ছে [সতর্কবার্তা] জারি",
+   "badge": "",
+   "visual": {
+    "kind": "dropoff",
+    "to": 80,
+    "cut": 50,
+    "unit": "%"
+   },
+   "headline": "এআই অপতথ্য ছড়াচ্ছে [সতর্কবার্তা] জারি",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-2-20261216",
+  "props": {
+   "template": "T05",
+   "headline": "Meta Ads [ডায়নামিক UTM] ৩ মিনিটে সেটআপ",
+   "items": [
+    "Ads Manager-এ Ad লেভেলে যান",
+    "নিচে Tracking > URL parameters খুলুন",
+    "ডায়নামিক UTM টেমপ্লেট পেস্ট করুন",
+    "Apply দিয়ে পাবলিশ করুন"
+   ],
+   "micro_cue": "কপি-পেস্ট কোড প্রথম কমেন্টে",
+   "value": {
+    "kind": "time",
+    "text": "৩ মিনিটেই অর্ডার ট্র্যাকিং"
+   },
+   "renderer": "poster7",
+   "title": "Meta Ads [ডায়নামিক UTM] ৩ মিনিটে সেটআপ",
+   "visual": {
+    "kind": "shot",
+    "url": "https://www.facebook.com/business/help/1016122818401732",
+    "find": "URL parameters"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-4-20261216",
+  "props": {
+   "template": "T31",
+   "eyebrow": "Google Merchant Center ডেডলাইন · ৩১ জানুয়ারি",
+   "headline": "৫০০x৫০০ পিক্সেলের ছোট ছবি [ডিসঅ্যাপ্রুভ হবে]",
+   "micro_cue": "আজকের চেকলিস্ট প্রথম কমেন্টে",
+   "value": {
+    "kind": "growth",
+    "text": "Shopping অ্যাড বন্ধ হওয়া ঠেকান"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-1-20261216",
+  "props": {
+   "title": "",
+   "visual": {
+    "kind": "launch"
+   },
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-20261216-0802",
+  "props": {
+   "title": "Google AI Mode up [478 percent]",
+   "badge": "News",
+   "visual": {
+    "kind": "chart",
+    "trend": "up"
+   },
+   "headline": "Google AI Mode up [478 percent]",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-20261216-0918",
+  "props": {
+   "title": "GA4 duplicate transactions inflate [ROAS]",
+   "badge": "",
+   "visual": {
+    "kind": "leak",
+    "count": 2
+   },
+   "headline": "GA4 duplicate transactions inflate [ROAS]",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-2-20261216",
+  "props": {
+   "template": "T31",
+   "eyebrow": "GOOGLE ANALYTICS · DEC 11 UPDATE",
+   "headline": "GA4 now stops [duplicate] purchases",
+   "micro_cue": "Setup path and 3 limits in first comment",
+   "value": {
+    "kind": "money",
+    "text": "Keep ROAS and sales clean"
+   },
+   "renderer": "poster7",
+   "title": "GA4 now stops [duplicate] purchases",
+   "visual": {
+    "kind": "shot",
+    "url": "https://support.google.com/analytics/answer/9164320?hl=en",
+    "find": "multi-source event deduplication",
+    "date": "Dec 11"
+   },
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-6-20261216",
+  "props": {
+   "template": "T03",
+   "headline": "মাসে $20: [ChatGPT Plus] বনাম [Claude Pro]",
+   "before": {
+    "label": "ChatGPT Plus",
+    "points": [
+     "মাসে $20, বাৎসরিক ডিসকাউন্ট নেই",
+     "Instant চ্যাট আনলিমিটেড + ছবি বানানো",
+     "কম বাজেটে ChatGPT Go অপশন আছে"
+    ]
+   },
+   "after": {
+    "label": "Claude Pro",
+    "points": [
+     "মাসে $20, বছরে নিলে মাসে $17",
+     "ডক, স্লাইড, কোড ও Workspace সাপোর্ট",
+     "ছবি বানানো যায় না, ৫ ঘণ্টার লিমিট"
+    ]
+   },
+   "value": {
+    "kind": "money",
+    "text": "ভুল সাবস্ক্রিপশনে টাকা বাঁচান"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-20261216-1321",
+  "props": {
+   "title": "Italy Google Shopping ads [stop] Dec 16",
+   "badge": "",
+   "visual": {
+    "kind": "timer",
+    "to": 16,
+    "hot": true,
+    "cut": 16,
+    "unit": "Dec"
+   },
+   "headline": "Italy Google Shopping ads [stop] Dec 16",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-5-20261216",
+  "props": {
+   "template": "T01",
+   "headline": "Meta ad prices jump [14%] in Q3",
+   "anchor": {
+    "value": 14,
+    "suffix": "%",
+    "label": "higher price per ad on Meta in Q3 2026"
+   },
+   "value": {
+    "kind": "money",
+    "text": "Check your cost per sale"
+   },
+   "renderer": "poster7",
+   "title": "Meta ad prices jump [14%] in Q3",
+   "visual": {
+    "kind": "shot",
+    "url": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx",
+    "find": "average price per ad increased 14%",
+    "date": "Oct 2026"
+   },
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-20261216-1714",
+  "props": {
+   "title": "Richpanel automates [50% of support] in 30 days",
+   "visual": {
+    "kind": "number",
+    "value": "50",
+    "suffix": "%"
+   },
+   "headline": "Richpanel automates [50% of support] in 30 days",
+   "template": "T20",
+   "renderer": "poster7",
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-4-20261217",
+  "props": {
+   "template": "T30",
+   "headline": "Meta Pixel-এ|[Automatic events]|অটো চালু হচ্ছে",
+   "items": [
+    "৩০ দিনের নোটিশে অটো চালু",
+    "৭ দিনে রিভিউ না করলে লাইভ",
+    "Purchase-এ দাম বা কারেন্সি থাকে না"
+   ],
+   "micro_cue": "বন্ধ করার মেনু প্রথম কমেন্টে",
+   "value": {
+    "kind": "money",
+    "text": "ভুল ROAS ডেটা থেকে বাঁচবেন"
+   },
+   "renderer": "poster7",
+   "title": "Meta Pixel-এ|[Automatic events]|অটো চালু হচ্ছে",
+   "visual": {
+    "kind": "shot",
+    "url": "https://www.facebook.com/business/help/1292598407460746",
+    "find": "Automatic events"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "EN-1-20261217",
+  "props": {
+   "template": "T40",
+   "repo": "TheMattBerman/meta-ads-kit",
+   "headline": "20 Min of [Meta Ads] in 2",
+   "micro_cue": "Repo and install steps in comment 1",
+   "value": {
+    "kind": "time",
+    "text": "2-min morning ad briefing"
+   },
+   "renderer": "poster7",
+   "title": "20 Min of [Meta Ads] in 2",
+   "visual": {
+    "kind": "shot",
+    "url": "https://github.com/TheMattBerman/meta-ads-kit",
+    "find": "Meta Ads Kit"
+   },
+   "page": "EN",
+   "poster8": true
+  }
+ },
+ {
+  "name": "BN-1-20261217",
+  "props": {
+   "template": "T32",
+   "headline": "Ads Manager-এ সব ক্লিক [লিংক ক্লিক] না",
+   "them": {
+    "label": "Clicks (all)-এ যা গোনে",
+    "points": [
+     "লাইক, কমেন্ট ও শেয়ার",
+     "পেজ বা প্রোফাইলে ক্লিক",
+     "ছবি বা ভিডিও বড় করা"
+    ]
+   },
+   "me": {
+    "label": "Link clicks-এ যা গোনে",
+    "points": [
+     "Shop Now বাটনে ক্লিক",
+     "ক্যাপশনের URL লিংকে ক্লিক",
+     "ওয়েবসাইট বা লিড ফর্মে যাওয়া"
+    ]
+   },
+   "micro_cue": "আসল পার্থক্য প্রথম কমেন্টে",
+   "value": {
+    "kind": "money",
+    "text": "ভুল ডেটা দেখে বাজেট নষ্ট কমবে"
+   },
+   "renderer": "poster7",
+   "title": "Ads Manager-এ সব ক্লিক [লিংক ক্লিক] না",
+   "visual": {
+    "kind": "shot",
+    "url": "https://www.facebook.com/business/help/674769555983979",
+    "find": "Clicks (All)"
+   },
+   "page": "BN",
+   "poster8": true
+  }
+ }
+]

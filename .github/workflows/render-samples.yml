@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/build*.js', 'hf/test/*17*', 'hf/test/*18*', 'hf/test/*19*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
+    paths: ['hf/build*.js', 'hf/test/*23*', 'hf/test/*17*', 'hf/test/*18*', 'hf/test/*19*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
 
 permissions:
   contents: write
@@ -26,7 +26,16 @@ jobs:
       - name: Render samples
         run: |
           mkdir -p out
-          timeout 1500 docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples19 2>&1 | tee out/render_log.txt; echo "render exit ${PIPESTATUS[0]}" | tee -a out/render_log.txt
+          timeout 1500 docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples23 2>&1 | tee out/render_log.txt; echo "render exit ${PIPESTATUS[0]}" | tee -a out/render_log.txt
+      - name: Image cards through the real /render/card call (v23)
+        if: always()
+        env:
+          CI_SECRET: ci-only-not-a-real-secret
+        run: |
+          docker run -d --name rsrv -p 8080:8080 -e RENDER_SECRET="$CI_SECRET" fbrender:test
+          for i in $(seq 1 60); do curl -sf -H "X-Render-Secret: $CI_SECRET" localhost:8080/health >/dev/null && break; sleep 2; done
+          node hf/test/post_cards23.js http://localhost:8080 out 2>&1 | tee -a out/render_log.txt
+          docker rm -f rsrv
       - name: Contact sheets (one frame a second)
         if: always()
         run: |

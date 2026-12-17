@@ -1,0 +1,65 @@
+// v23 check (Dec 17 2026, Abir "Build it" + "text goes outside the frame"): test only, never published, no voice.
+// 1) two real live plans from Dec 16 (EN-3, BN-5) to look for text or elements that leave the frame;
+// 2) two v17 short reels (15-22 s, moving first second, beat every 2-3 s, loop ending) with real facts from
+//    EN-1-20261217 (TheMattBerman/meta-ads-kit README) and BN-4-20261217 (Meta Business Help Center 1292598407460746);
+// 3) one stress reel with every text field near its skill limit.
+const words = (lines, scenes) => {
+  let t = 0;
+  return lines.flatMap((l, k) => {
+    const a = t, sec = scenes[k].sec || 4; t += sec;
+    const ws = String(l).split(/\s+/).filter(Boolean), d = (sec - 0.35) / ws.length;
+    return ws.map((w, i) => ({ text: w, start: +(a + 0.15 + i * d).toFixed(3), end: +(a + 0.15 + (i + 1) * d - 0.04).toFixed(3) }));
+  });
+};
+const live = {"BN-20261216-1341": {"scenes": [{"type": "hook", "sec": 3, "text": "চিপ নিষেধাজ্ঞার [পরে] বদল", "style": "stack"}, {"type": "timeline", "title": "বাজেট পরিবর্তন", "items": ["মার্কিন নিষেধাজ্ঞা", "এনভিডিয়া বাজেট কম", "দেশীয় চিপ ব্যবহার"], "active": 2}, {"type": "compare", "before": {"label": "আগে", "text": "এনভিডিয়া চিপ নির্ভরতা"}, "after": {"label": "এখন", "text": "দেশীয় চিপ ও হার্ডওয়্যার"}}, {"type": "tiles", "title": "বড় কোম্পানি", "items": ["টেনসেন্ট", "আলিবাবা", "বাইটড্যান্স"]}, {"type": "end", "cue": "সোর্স কমেন্টে দেখুন"}], "voiceover": ["মার্কিন চিপ নিষেধাজ্ঞার পরে এআই হার্ডওয়্যার বদলাচ্ছে টেনসেন্ট ও আলিবাবা।", "আমেরিকার কড়াকড়ির কারণে টেক জায়ান্টগুলো তাদের কৌশল পাল্টাতে বাধ্য হলো।", "এনভিডিয়ার জন্য রাখা বাজেট এখন সরিয়ে নেওয়া হচ্ছে দেশীয় প্রযুক্তিতে।", "টেনসেন্ট, আলিবাবা এবং বাইটড্যান্স সবাই এই একই পথে হাঁটছে।", "পুরো আপডেট এবং সোর্স লিংক প্রথম কমেন্টে পেয়ে যাবেন।"]}, "BN-5-20261216": {"look": "clean", "scenes": [{"type": "hook", "sec": 3, "text": "Advantage+ বয়স ও জেন্ডার [লক থাকে না]", "style": "punch"}, {"type": "shots", "sec": 5, "items": [{"url": "https://www.facebook.com/business/help/938372127764391", "find": "You can suggest Age, Gender, Detailed targeting and Custom audiences to include. Suggestions don't always constrain your audience.", "mark": "underline", "label": "Meta Business Help Center"}]}, {"type": "versus", "sec": 6, "them": {"label": "অনেকের ধারণা", "points": ["Women দিলে শুধু নারীরাই অ্যাড দেখবে", "বয়স দিলে তার বাইরে টাকা যাবে না"]}, "us": {"label": "আসল নিয়ম", "points": ["বয়স ও জেন্ডার শুধু সাজেশন", "দরকার মনে করলে Meta বাইরেও দেখায়"]}}, {"type": "checklist", "sec": 6, "title": "যে ৪টা আসলেই লক থাকে", "items": ["Locations আর Languages", "Minimum age (সর্বনিম্ন বয়স)", "Custom audiences to exclude"]}, {"type": "steps", "sec": 6, "title": "লক করার ৩ ধাপ", "items": ["Further limit your audience-এ যান", "Age বা Gender কন্ট্রোল হিসেবে নিন", "Use as a suggestion আনচেক করুন"]}, {"type": "statement", "sec": 4, "text": "শুধু নির্দিষ্ট ক্রেতার পণ্যেই লক ব্যবহার করুন"}, {"type": "end", "sec": 4, "cue": "পুরো চেকলিস্ট ও লিংক প্রথম কমেন্টে"}], "voiceover": ["অ্যাডভান্টেজ প্লাসে বয়স আর জেন্ডার লক থাকে না।", "মেটার হেল্প সেন্টারেই পরিষ্কার লেখা আছে, এগুলো শুধু সাজেশন।", "নারীদের প্রোডাক্টে ওমেন দিলেও মেটা পুরুষদের অ্যাড দেখাতে পারে।", "শুধু লোকেশন, মিনিমাম এজ, ভাষা আর এক্সক্লুশন লক থাকে।", "লক করতে ফারদার লিমিট অপশনে গিয়ে সাজেশন বক্স আনচেক করুন।", "সবার কেনার মতো পণ্য হলে সাজেশন রাখাই ভালো।", "পুরো চেকলিস্ট আর লিংক প্রথম কমেন্টে আছে।"]}, "EN-3-20261216": {"look": "cinema", "scenes": [{"type": "hook", "sec": 3, "text": "Chasing 100% [Optimization Score] wastes budget", "style": "punch"}, {"type": "shots", "sec": 5, "items": [{"url": "https://support.google.com/google-ads/answer/9061546?hl=en", "find": "Your account can reach an optimization score of 100% by applying or dismissing all recommendations.", "mark": "underline", "label": "Google Ads Help"}]}, {"type": "compare", "sec": 6, "before": {"label": "THE MISTAKE", "text": "Clicking Apply all to chase 100%"}, "after": {"label": "THE TRUTH", "text": "Dismissing hits 100% without spending more"}}, {"type": "statement", "sec": 5, "text": "Optimization Score is not used by Quality Score"}, {"type": "steps", "sec": 6, "title": "Audit Recommendations Fast", "items": ["Open Recommendations in Google Ads", "Check Repairs for real tracking fixes", "Click X or Dismiss all on bad fits"]}, {"type": "checklist", "sec": 5, "title": "Never Blindly Apply", "items": ["Broad match keyword swaps", "Daily budget increases", "Bid strategy switches"]}, {"type": "end", "sec": 4, "cue": "Full checklist in the first comment"}], "voiceover": ["Chasing a perfect Optimization Score wastes real budget.", "Google's own Help Center admits dismissing hits one hundred percent too.", "Clicking Apply All can expand keywords and raise spend overnight.", "And Google confirms Optimization Score is not used by Quality Score.", "Open Recommendations, fix real tracking issues first, and dismiss the rest.", "Never auto-accept broad match swaps, budget hikes, or bid changes blindly.", "Save this and check the first comment."]}};
+const spec = (page, look, scenes, vo, style) => ({ page, handle: "@adcodelab", engine: "hf", look, style, scenes, captions: words(vo, scenes) });
+
+const en3 = live["EN-3-20261216"], bn5 = live["BN-5-20261216"];
+module.exports.live_en3 = spec("EN", en3.look || "browser", en3.scenes, en3.voiceover);
+module.exports.live_bn5 = spec("BN", bn5.look || "cinema", bn5.scenes, bn5.voiceover);
+
+const enS = [
+  { type: "kinetic", sec: 2, beats: [{ small: "20 min of Ads Manager", big: "2 MIN", sub: "free GitHub kit", say: "two" }] },
+  { type: "shots", sec: 4.5, items: [{ url: "https://github.com/TheMattBerman/meta-ads-kit", find: "Replace 20 min of Ads Manager with a 2-min briefing.", mark: "underline", label: "GitHub: meta-ads-kit (MIT)" }] },
+  { type: "terminal", sec: 3.5, title: "meta-ads-kit", lines: ["git clone meta-ads-kit", "./install.sh"] },
+  { type: "tiles", sec: 3, send: true, title: "Your 2-min briefing", items: ["Spend pacing", "Winners", "Bleeders", "Creative fatigue"] },
+  { type: "end", sec: 2, cue: "Read-only [first]" },
+];
+module.exports.v17_en_github = spec("EN", "browser", enS, [
+  "Meta Ads check in two minutes.",
+  "It's a free GitHub kit called Meta Ads Kit.",
+  "Clone it, run the install, try mock mode first.",
+  "Spend, winners, bleeders and tired ads, every morning.",
+  "So your next Meta Ads check takes two minutes.",
+], { trans: 1 });
+
+const bnS = [
+  { type: "notify", sec: 2.5, brand: "meta", app: "Events Manager", items: [{ title: "Automatic events", text: "৩০ দিন পর নিজে চালু" }, { title: "নতুন Purchase ইভেন্ট", text: "দাম আর কারেন্সি ছাড়া" }] },
+  { type: "shots", sec: 4.5, items: [{ url: "https://www.facebook.com/business/help/1292598407460746", find: "Meta turns it on after 30 days' notice unless you opt out before then.", mark: "underline", label: "Meta Business Help Center" }] },
+  { type: "kinetic", sec: 2.5, beats: [{ small: "অটো Purchase-এ", big: "দাম নেই", sub: "কারেন্সিও নেই", say: "দাম" }] },
+  { type: "steps", sec: 3.5, send: true, title: "বন্ধ করার ৩ ধাপ", items: ["Events Manager > Datasets", "Settings > Event setup", "Automatic events অফ"] },
+  { type: "end", sec: 2, cue: "আজই [চেক করুন]" },
+];
+module.exports.v17_bn_news = spec("BN", "cinema", bnS, [
+  "পিক্সেলে নিজে নিজে ইভেন্ট চালু।",
+  "মেটার হেল্প পেজ বলছে, ত্রিশ দিনের নোটিশেই চালু হবে।",
+  "অটো পারচেজ ইভেন্টে দাম বা কারেন্সি থাকে না।",
+  "ডেটাসেটস, সেটিংস, তারপর অটোমেটিক ইভেন্টস অফ করুন।",
+  "নাহলে পিক্সেল নিজেই ইভেন্ট চালু করে দেবে।",
+], { trans: 3 });
+
+// stress: every text field at or near the skill's character limit (20-scenes.md §1)
+const stS = [
+  { type: "hook", sec: 2.5, style: "stack", brand: "google ads", text: "গুগল অ্যাডসে বাজেট নষ্ট\n[সার্চ টার্মে] লুকিয়ে" },
+  { type: "kinetic", sec: 2.5, beats: [{ small: "অপ্টিমাইজেশন স্কোর ১০০%", big: "ভুল লক্ষ্য", sub: "আসল লক্ষ্য লাভ", say: "ভুল" }] },
+  { type: "compare", sec: 3, before: { label: "আগের ক্যাম্পেইন সেটআপ", text: "ব্রড ম্যাচে সব সার্চ টার্মে খরচ হচ্ছিল প্রতিদিন" }, after: { label: "নতুন ক্যাম্পেইন সেটআপ", text: "নেগেটিভ কিওয়ার্ড দিয়ে শুধু কেনার ইচ্ছার সার্চে" } },
+  { type: "checklist", sec: 3, title: "প্রতি সপ্তাহে যা দেখবেন", items: ["সার্চ টার্ম রিপোর্ট খুলুন", "অপ্রাসঙ্গিক শব্দ বাদ দিন", "কনভার্শন ছাড়া খরচ দেখুন"] },
+  { type: "end", sec: 2, cue: "আপনার সবচেয়ে বড় [খরচের শব্দ]?" },
+];
+module.exports.stress_bn = spec("BN", "paper", stS, [
+  "বাজেট নষ্ট হয় সার্চ টার্মে।",
+  "অপ্টিমাইজেশন স্কোর একশো মানেই লাভ না।",
+  "ব্রড ম্যাচ বনাম নেগেটিভ কিওয়ার্ড, তফাতটা দেখুন।",
+  "প্রতি সপ্তাহে তিনটা জিনিস চেক করুন।",
+  "আপনার সবচেয়ে বড় খরচের শব্দ কোনটা?",
+], { trans: 2 });

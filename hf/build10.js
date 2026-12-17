@@ -700,6 +700,15 @@ SC.notify = (sc, X, S, D) => {
     for (let j = 0; j < k; j++) { const depth = k - j; tl.push(`tl.to("#${id}n${j}",{y:${depth * (ch + gap) - depth * 6},scale:${r3(1 - depth * 0.035)},opacity:${r3(Math.max(0.45, 1 - depth * 0.18))},duration:.4,ease:"expo.out"},${r3(ts[k])});`); }
     sfx.push({ name: "pop", at: ts[k], vol: 0.28 });
   });
+  if (op) {
+    // a beat about 0.7 s after the last card: the stack pops forward, the newest card buzzes and the accent washes,
+    // so the opener never stands still before the next scene (frame check, Dec 17: 1.4-2.2 s too still)
+    const lk = items.length - 1, at = r3(Math.min(S + D - 0.35, ts[lk] + 0.7));
+    tl.push(`tl.to("#${id}n${lk}",{keyframes:[{x:-16,rotation:-1,duration:.06},{x:14,rotation:1,duration:.08},{x:-10,rotation:-.6,duration:.08},{x:0,rotation:0,duration:.08}]},${at});`);
+    tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.5,duration:.14,ease:"power2.out"},{opacity:0,duration:.5,ease:"power2.in"}]},${at});`);
+    for (let k = 0; k <= lk; k++) tl.push(`tl.to("#${id}n${k}",{scale:"+=0.06",duration:.35,ease:"back.out(2)"},${at});`);
+    sfx.push({ name: "pop", at: +at, vol: 0.16 });
+  }
   html += label(X, sc.label || sc.title || "", CX, top + items.length * (ch + gap) + 60, 900, `${id}l`, 58);
   if (sc.label || sc.title) tl.push(enter(X, `#${id}l`, ts[items.length - 1] + 0.35, 0.4));
   return { html, tl, sfx, noCaps: !!(sc.label || sc.title) };

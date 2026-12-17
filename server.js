@@ -184,7 +184,9 @@ const { cleanVoice, align, mix } = require("./audio");
 const { inspect } = require("./qa");
 const HF_TYPES = [...SCENE_TYPES, "chat", "terminal", "repo", "rank", "mock", "timeline", "progress", "tiles", "chart", "flow",
   // v10 element scenes and the proof page (Dec 13 2026)
-  "shots", "screenshot", "proof", "logo", "icon", "logos", "connect", "orbit", "points", "counter", "myth", "chips", "shell"];
+  "shots", "screenshot", "proof", "logo", "icon", "logos", "connect", "orbit", "points", "counter", "myth", "chips", "shell",
+  // v22 (Dec 17): the kinetic opener and notify scenes that hf/build10.js draws (SC.kinetic, SC.notify) were refused here (422)
+  "kinetic", "hero", "notify", "notifications"];
 const jobs = new Map(); // id -> { status, result, error, file, created }
 const queue = [];
 let busy = false;
@@ -198,7 +200,8 @@ function checkJob(b) {
   if (!["EN", "BN"].includes(s.page)) e.push("spec.page must be EN or BN");
   if (!Array.isArray(s.scenes) || s.scenes.length < 2 || s.scenes.length > 8) e.push("spec.scenes: 2-8 required");
   (s.scenes || []).forEach((sc, i) => { if (!(b.engine === "hf" ? HF_TYPES : SCENE_TYPES).includes(sc.type)) e.push(`scene ${i}: unknown type ${sc.type}`); });
-  if (s.scenes?.[0]?.type !== "hook") e.push("first scene must be a hook");
+  // v22: a kinetic opener (two key words in the first 3 s) is a hook too
+  if (!["hook", "kinetic", "hero"].includes(s.scenes?.[0]?.type)) e.push("first scene must be a hook or kinetic opener");
   if (b.voice_from_job && !/^[0-9a-f-]{36}$/.test(b.voice_from_job)) e.push("voice_from_job must be a job id");
   if ((b.voice_b64 || b.voice_from_job) && (!Array.isArray(s.voiceover) || s.voiceover.length !== (s.scenes || []).length)) e.push("spec.voiceover must have one line per scene when a voice is sent");
   if (b.voice_b64 && b.voice_b64.length > 15e6) e.push("voice too large");

@@ -349,7 +349,8 @@ document.fonts.ready.then(() => {
   const main = document.getElementById('main');
   // every line of a fitted text must sit inside the side margins too: a centred word that cannot wrap spills out on
   // both sides, and scrollWidth does not see the left side (BN-4 Dec 17)
-  const inside = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); return [...rg.getClientRects()].every((b) => b.width === 0 || (b.left >= ${M} - 2 && b.right <= ${W - M} + 2)); };
+  // (only the letters count: a marker's padding may reach a few pixels past the margin by design)
+  const inside = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { const rg = document.createRange(); rg.selectNodeContents(n); for (const b of rg.getClientRects()) if (b.width > 0 && (b.left < ${M} - 4 || b.right > ${W - M} + 4)) return false; } return true; };
   const ok = () => main.scrollHeight <= main.clientHeight + 1 && [...document.querySelectorAll('.fit')].every((e) => e.scrollWidth <= e.clientWidth + 1 && inside(e));
   for (const el of document.querySelectorAll('.fit')) {
     let lo = +el.dataset.min, hi = +el.dataset.max;

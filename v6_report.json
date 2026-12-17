@@ -1,0 +1,210 @@
+{
+  "en_news": {
+    "theme": "1.0",
+    "bg": "aurora",
+    "hl": "glow",
+    "flip": true,
+    "contrast": 15.3,
+    "slides": [
+      {
+        "out": "/out/v6_en_news.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 115,
+        "minText": 36,
+        "words": 9
+      }
+    ]
+  },
+  "en_stat": {
+    "theme": "1.1",
+    "bg": "grid",
+    "hl": "serif",
+    "flip": false,
+    "contrast": 15.3,
+    "slides": [
+      {
+        "out": "/out/v6_en_stat.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 9
+      }
+    ]
+  },
+  "en_album": {
+    "theme": "1.2",
+    "bg": "dots",
+    "hl": "marker",
+    "flip": true,
+    "contrast": 15.3,
+    "slides": [
+      {
+        "out": "/out/v6_en_album_1.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 163,
+        "minText": 36,
+        "words": 7
+      },
+      {
+        "out": "/out/v6_en_album_2.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 139,
+        "minText": 36,
+        "words": 7
+      },
+      {
+        "out": "/out/v6_en_album_3.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 7
+      },
+      {
+        "out": "/out/v6_en_album_4.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 7
+      },
+      {
+        "out": "/out/v6_en_album_5.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 163,
+        "minText": 36,
+        "words": 6
+      }
+    ]
+  },
+  "bn_news": {
+    "theme": "0.0",
+    "bg": "dots",
+    "hl": "marker",
+    "flip": false,
+    "contrast": 16.9,
+    "slides": [
+      {
+        "out": "/out/v6_bn_news.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 115,
+        "minText": 36,
+        "words": 9
+      }
+    ]
+  },
+  "bn_vs": {
+    "theme": "0.1",
+    "bg": "beam",
+    "hl": "pill",
+    "flip": true,
+    "contrast": 16.9,
+    "slides": [
+      {
+        "out": "/out/v6_bn_vs.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 10
+      }
+    ]
+  },
+  "en_repo": {
+    "theme": "0.2",
+    "bg": "aurora",
+    "hl": "serif",
+    "flip": false,
+    "contrast": 17.9,
+    "slides": [
+      {
+        "out": "/out/v6_en_repo.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 112,
+        "minText": 36,
+        "words": 8,
+        "repo": "xtool-org/xtool",
+        "stars": 18688,
+        "liveShot": true,
+        "spotlight": true
+      }
+    ]
+  },
+  "bn_repo": {
+    "theme": "1.0",
+    "bg": "grid",
+    "hl": "marker",
+    "flip": false,
+    "contrast": 14.5,
+    "slides": [
+      {
+        "out": "/out/v6_bn_repo.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 98,
+        "minText": 36,
+        "words": 9,
+        "repo": "arjun988/blender-skills",
+        "stars": 8370,
+        "liveShot": true,
+        "spotlight": true
+      }
+    ]
+  },
+  "bn_album": {
+    "theme": "1.1",
+    "bg": "dots",
+    "hl": "pill",
+    "flip": true,
+    "contrast": 14.5,
+    "slides": [
+      {
+        "out": "/out/v6_bn_album_1.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 163,
+        "minText": 36,
+        "words": 6
+      },
+      {
+        "out": "/out/v6_bn_album_2.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 4
+      },
+      {
+        "out": "/out/v6_bn_album_3.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 5
+      },
+      {
+        "out": "/out/v6_bn_album_4.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 143,
+        "minText": 36,
+        "words": 4
+      },
+      {
+        "out": "/out/v6_bn_album_5.png",
+        "ready": "ok",
+        "inSafe": true,
+        "title": 163,
+        "minText": 36,
+        "words": 5
+      }
+    ]
+  }
+}

@@ -299,7 +299,11 @@ document.fonts.ready.then(() => {
   }
   const r = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
   const h = r('h1'), t = r('.topic') || h, v = r('.v');
-  document.body.dataset.geo = JSON.stringify({ topicTop: Math.round(t.top), hookTop: Math.round(h.top), hookBottom: Math.round(h.bottom), visTop: v && Math.round(v.top), visBottom: v && Math.round(v.bottom) });
+  // left and right edges of everything that carries meaning: each title line, the topic, the picture and its parts
+  const xs = [];
+  for (const e of document.querySelectorAll('h1,.topic')) { const rg = document.createRange(); rg.selectNodeContents(e); for (const b of rg.getClientRects()) if (b.width) xs.push(b.left, b.right); }
+  for (const e of document.querySelectorAll('.v,.v > *,.ring')) { const b = e.getBoundingClientRect(); if (b.width) xs.push(b.left, b.right); }
+  document.body.dataset.geo = JSON.stringify({ topicTop: Math.round(t.top), hookTop: Math.round(h.top), hookBottom: Math.round(h.bottom), visTop: v && Math.round(v.top), visBottom: v && Math.round(v.bottom), xMin: Math.round(Math.min(...xs)), xMax: Math.round(Math.max(...xs)) });
   document.body.dataset.ready = pg.scrollHeight <= pg.clientHeight + 1 ? 'ok' : 'overflow';
 });
 </script></body></html>`;
@@ -320,7 +324,8 @@ async function render(v, out, opts = {}) {
     // position rules: inside the margins, nothing in the bottom 8% (brand line), more room below than above, hook in the top half
     const top = geo.topicTop, bot = Math.max(geo.hookBottom, geo.visBottom || 0);
     const above = geo.hookTop - M, below = H - M - bot; // title mode: one block, a little above the optical centre
-    const pos = top >= M - 1 && bot <= H * 0.92 && geo.hookTop <= H * 0.5 && (!v.title || (below >= above && below - above <= 180)) ? "ok" : "bad";
+    const sides = geo.xMin >= M - 1 && geo.xMax <= W - M + 1; // nothing may run off the left or right (EN-1714 Dec 16: ring cut)
+    const pos = sides && top >= M - 1 && bot <= H * 0.92 && geo.hookTop <= H * 0.5 && (!v.title || (below >= above && below - above <= 180)) ? "ok" : "bad";
     await pg.screenshot({ path: out, type: "png" });
     return { fit, pos, geo, words: n, style: pickStyle(opts.seed, opts.avoid || []).fp };
   } finally { await b.close(); }

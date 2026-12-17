@@ -24,6 +24,7 @@ const BRAND_ALIAS = {
 
 // idea words (English and Bangla) -> Fluent emoji name
 const IDEA = [
+  [/pixel|tracking|track|events?\b|conversions? api|capi|পিক্সেল|ট্র্যাক|ইভেন্ট/i, "satellite-antenna"],
   [/lock|secure|security|privacy|private|offline|safe|encrypt|protect|লক|নিরাপদ|নিরাপত্তা|প্রাইভেসি|অফলাইন|গোপন|সুরক্ষা/i, "locked"],
   [/password|key(?!word)|login|token|access|পাসওয়ার্ড|লগইন|চাবি|অ্যাক্সেস/i, "key"],
   [/free|open.?source|ফ্রি|বিনামূল্যে|ওপেন সোর্স/i, "free-button"],

@@ -164,7 +164,13 @@ async function desktopShot(browser, url, find, { dark = false } = {}) {
         else lines.push({ cy: q.top + q.height / 2, x0: q.left, x1: q.right, y0: q.top, y1: q.bottom });
       }
       const fs = parseFloat(getComputedStyle(a.node.parentElement).fontSize) || 16;
-      return { lines: lines.map((l) => ({ x: l.x0, y: l.y0, w: l.x1 - l.x0, h: l.y1 - l.y0 })), fs, docY: lines[0].y0 + scrollY };
+      // the text column the words sit in (nearest block box): the camera keeps all of it in frame, so the unmarked
+      // words before and after the marked ones are never cut at the window edge (Dec 17 reels: "hat your account")
+      let blk = a.node.parentElement;
+      while (blk && blk.parentElement && /^inline/.test(getComputedStyle(blk).display)) blk = blk.parentElement;
+      const cr = blk ? blk.getBoundingClientRect() : null;
+      const col = cr && cr.width > 2 ? { x: Math.max(0, cr.left), w: Math.min(innerWidth, cr.right) - Math.max(0, cr.left) } : null;
+      return { lines: lines.map((l) => ({ x: l.x0, y: l.y0, w: l.x1 - l.x0, h: l.y1 - l.y0 })), fs, col, docY: lines[0].y0 + scrollY };
     }, want);
     let hit = await find1(find);
     if (!hit) return null;
@@ -180,7 +186,7 @@ async function desktopShot(browser, url, find, { dark = false } = {}) {
     if (!hit || hit.lines.some((l) => l.y < 0 || l.y + l.h > VH)) return null;
     const buf = await pg.screenshot({ type: "png" });
     const L = hit.lines, x0 = Math.min(...L.map((l) => l.x)), y0 = Math.min(...L.map((l) => l.y)), x1 = Math.max(...L.map((l) => l.x + l.w)), y1 = Math.max(...L.map((l) => l.y + l.h));
-    return { buf: Buffer.from(buf), w: VW, h: VH, desktop: true, zoom: z, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, lines: L, fs: hit.fs, detail: null, text: find, host: new URL(url).hostname.replace(/^www\./, ""), found: true };
+    return { buf: Buffer.from(buf), w: VW, h: VH, desktop: true, zoom: z, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, col: hit.col, lines: L, fs: hit.fs, detail: null, text: find, host: new URL(url).hostname.replace(/^www\./, ""), found: true };
   } catch (e) {
     if (process.env.SHOT_DEBUG) console.error("desktopShot", url, e.message);
     return null;

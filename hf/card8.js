@@ -2,6 +2,7 @@
 // into a poster8 spec. Returns { spec } or { skip: reason }; on skip the server renders the old way (poster7 or the
 // plain card), so a post is never lost because of the new look.
 const poster8 = require("./poster8");
+const assets = require("./assets");
 
 // brands we show as a logo when the title names them (whole words only)
 const BRANDS = {
@@ -12,6 +13,13 @@ const BRANDS = {
   github: "github", figma: "figma", perplexity: "perplexity", microsoft: "microsoft", apple: "apple", amazon: "amazon",
 };
 const plain = (s) => String(s || "").replace(/[\[\]]/g, "");
+// the writer sometimes marks line breaks inside a title with "|", " / " or "\\n"; poster8 breaks lines itself, so
+// these become spaces (a raw "|" was printed on the BN-4 Dec 17 image and joined two words into one long line)
+const cleanText = (t) => typeof t === "string" ? t.replace(/\\n|\n/g, " ").replace(/\s*\|\s*/g, " ").replace(/\s+\/\s+/g, " ").replace(/\s{2,}/g, " ").trim() : t;
+function cleanBrief(p) {
+  for (const k of ["title", "headline", "subhead", "eyebrow", "kicker"]) if (typeof p[k] === "string") p[k] = cleanText(p[k]);
+  return p;
+}
 const words = (s) => plain(s).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 function findBrand(title) {
@@ -22,6 +30,7 @@ function findBrand(title) {
 }
 
 function toPoster8(p) {
+  cleanBrief(p);
   const page = p.page === "BN" ? "BN" : "EN";
   const tpl = String(p.template || "");
   const max = page === "BN" ? 44 : 40;
@@ -42,7 +51,8 @@ function toPoster8(p) {
     if (brand) s.logo = brand;
   } else {
     // list, prompt, claim and news cards: one hero picture that names the idea; the steps stay in the caption / comment
-    s.icon = tpl === "T02" || tpl === "T30" ? "robot" : title;
+    // the picture names the idea in the title; a prompt card with no idea word in its title keeps the robot
+    s.icon = (tpl === "T02" || tpl === "T30") && !assets.idea(plain(title), false) ? "robot" : title;
     s.center = true;
     if (brand) s.logo = brand;
     if (tpl === "T31" && p.eyebrow && words(p.eyebrow) <= 2 && !brand) s.tag = p.eyebrow;
@@ -53,4 +63,4 @@ function toPoster8(p) {
   return { spec: s };
 }
 
-module.exports = { toPoster8, findBrand };
+module.exports = { toPoster8, findBrand, cleanText, cleanBrief };

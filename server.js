@@ -94,7 +94,7 @@ const card8 = require("./hf/card8");
 const last8 = { EN: { theme: [], bg: [], hl: [], flip: undefined }, BN: { theme: [], bg: [], hl: [], flip: undefined } };
 
 app.post("/render/card", async (req, res) => {
-  const props = req.body?.props || {};
+  const props = card8.cleanBrief(req.body?.props || {});
   if (props.poster8 && ["EN", "BN"].includes(props.page)) {
     const m = card8.toPoster8(props);
     if (m.spec) {
@@ -129,7 +129,12 @@ app.post("/render/card", async (req, res) => {
     const out = tmp("png");
     try {
       const seed = parseInt(crypto.createHash("md5").update(String(req.body.file_slug || Date.now())).digest("hex").slice(0, 8), 16);
-      const r = await poster7.render(props, out, { seed, avoid: lastStyle[props.page].slice(-2), browser: findChrome() });
+      // a layout that fails the fit or position check gets two more style picks before the post is refused
+      let r;
+      for (let k = 0; k < 3; k++) {
+        r = await poster7.render(props, out, { seed: seed + k * 7919, avoid: lastStyle[props.page].slice(-2), browser: findChrome() });
+        if (r.fit === "ok" && r.pos === "ok") break;
+      }
       if (r.fit !== "ok" || r.pos !== "ok") return res.status(422).json({ errors: ["layout check failed: fit=" + r.fit + " pos=" + r.pos] });
       lastStyle[props.page].push(r.style);
       res.set("X-Poster-Style", r.style);
@@ -201,7 +206,7 @@ function checkJob(b) {
   if (!Array.isArray(s.scenes) || s.scenes.length < 2 || s.scenes.length > 8) e.push("spec.scenes: 2-8 required");
   (s.scenes || []).forEach((sc, i) => { if (!(b.engine === "hf" ? HF_TYPES : SCENE_TYPES).includes(sc.type)) e.push(`scene ${i}: unknown type ${sc.type}`); });
   // v22: a kinetic opener (two key words in the first 3 s) is a hook too
-  if (!["hook", "kinetic", "hero"].includes(s.scenes?.[0]?.type)) e.push("first scene must be a hook or kinetic opener");
+  if (!["hook", "kinetic", "hero", "notify"].includes(s.scenes?.[0]?.type)) e.push("first scene must be a hook, kinetic, hero or notify opener");
   if (b.voice_from_job && !/^[0-9a-f-]{36}$/.test(b.voice_from_job)) e.push("voice_from_job must be a job id");
   if ((b.voice_b64 || b.voice_from_job) && (!Array.isArray(s.voiceover) || s.voiceover.length !== (s.scenes || []).length)) e.push("spec.voiceover must have one line per scene when a voice is sent");
   if (b.voice_b64 && b.voice_b64.length > 15e6) e.push("voice too large");

@@ -498,9 +498,14 @@ SC.proof = (sc, X, S, D) => {
   const lh = Math.max(...lines.map((l) => l.h)) || B.h;
   // v20b (sample check): on a desktop screen the zoom stops where the whole marked passage still fits the window
   // width, so no line is cut at the edge and the camera does not pan along the lines
-  const Z = sc.zoom || (dk ? Math.max(1.05, Math.min(2.2, 52 / lh, (fw * 0.92) / B.w)) : Math.max(1.6, Math.min(2.8, 86 / lh)));
+  // v23 (Dec 17, Abir: "main focus needs padding"): on a desktop screen the camera frames the whole text column the
+  // marked words sit in, with a margin on both sides, so no word of the paragraph is cut at the window edge; the
+  // marked lines stay the centre of attention through the highlighter and the dimmed page
+  const C = dk && sh.col ? K(sh.col) : null;
+  const ux0 = Math.min(B.x, ...lines.map((l) => l.x), C ? C.x : Infinity), ux1 = Math.max(B.x + B.w, ...lines.map((l) => l.x + l.w), C ? C.x + C.w : -Infinity);
+  const Z = sc.zoom || (dk ? Math.max(1.0, Math.min(2.2, 52 / lh, (fw * 0.86) / Math.max(1, ux1 - ux0))) : Math.max(1.6, Math.min(2.8, 86 / lh)));
   const span = (l) => {
-    if (dk) return [B.x + B.w / 2, B.x + B.w / 2];
+    if (dk) return [(ux0 + ux1) / 2, (ux0 + ux1) / 2];
     if (l.w * Z <= fw * 0.84) return [l.x + l.w / 2, l.x + l.w / 2];
     return [l.x + (fw * 0.4) / Z, l.x + l.w - (fw * 0.4) / Z];
   };
@@ -670,14 +675,25 @@ SC.notify = (sc, X, S, D) => {
   if (!items.length) return SC.logo({ icon: sc.icon || "bell", label: sc.title || "" }, X, S, D);
   const el = sc.brand ? { brand: sc.brand } : { icon: sc.icon || "bell" };
   const e = A.element(el), ic = e.mono ? `<b style="color:var(--fg)">${e.svg}</b>` : `<b>${e.svg}</b>`;
-  const cw = 920, ch = 168, gap = 22, top = STAGE.top + 60;
+  // v23 (Dec 17 samples: a notify opener stood small and still at the top for its first second): as the reel's
+  // opener the cards are larger and centred, the first is on frame one, it buzzes like a phone and the second card
+  // lands by 1 s, so the first second moves and reads at a glance
+  const op = S === 0;
+  const cw = op ? 1000 : 920, ch = op ? 230 : 168, gap = 22;
+  const top = op ? Math.round(STAGE.cy - (Math.min(items.length, 3) * (ch + gap)) / 2) : STAGE.top + 60;
   const lit = (t) => esc(num(X.page, plain(t))).replace(/([$৳€£]?[0-9০-৯][0-9০-৯.,]*[%KkMm]?)/g, `<em>$1</em>`);
   const ts = syncBeats(X, S, D, items.map((it) => ({ text: it.title || it.text })), 0.15, 0.8);
-  ts[0] = Math.min(ts[0], S + 0.25); // the first card is there at once, so the screen is never empty
+  ts[0] = op ? S + 0.02 : Math.min(ts[0], S + 0.25); // the first card is there at once, so the screen is never empty
+  if (op && ts.length > 1) ts[1] = Math.min(ts[1], 1.0);
   for (let k = 1; k < ts.length; k++) ts[k] = Math.max(ts[k], ts[k - 1] + 0.5);
-  let html = "";
+  let html = op ? `<div class="kfl" id="${id}fl"></div>` : "";
+  if (op) {
+    tl.push(`tl.to("#${id}fl",{keyframes:[{opacity:.55,duration:.14,ease:"power2.out"},{opacity:0,duration:.6,ease:"power2.in"}]},0.04);`);
+    tl.push(`tl.to("#${id}n0",{keyframes:[{x:-18,rotation:-1.2,duration:.06},{x:16,rotation:1.2,duration:.08},{x:-12,rotation:-.8,duration:.08},{x:8,rotation:.5,duration:.07},{x:0,rotation:0,duration:.08}]},0.5);`);
+    sfx.push({ name: "pop", at: 0.5, vol: 0.18 });
+  }
   items.forEach((it, k) => {
-    html += `<div class="nt" id="${id}n${k}" style="left:${(W - cw) / 2}px;top:${top}px;width:${cw}px;height:${ch}px">${ic}<div><p><strong>${esc(num(X.page, plain(it.app || sc.app || sc.brand || "")))}</strong><span>${esc(plain(it.when || (X.page === "BN" ? "এখন" : "now")))}</span></p><h4>${lit(it.title || "")}</h4>${it.text ? `<h5>${lit(it.text)}</h5>` : ""}</div></div>`;
+    html += `<div class="nt${op ? " big" : ""}" id="${id}n${k}" style="left:${(W - cw) / 2}px;top:${top}px;width:${cw}px;height:${ch}px">${ic}<div><p><strong>${esc(num(X.page, plain(it.app || sc.app || sc.brand || "")))}</strong><span>${esc(plain(it.when || (X.page === "BN" ? "এখন" : "now")))}</span></p><h4>${lit(it.title || "")}</h4>${it.text ? `<h5>${lit(it.text)}</h5>` : ""}</div></div>`;
   });
   items.forEach((it, k) => {
     tl.push(`tl.fromTo("#${id}n${k}",{opacity:0,y:-150,scale:.92,filter:"blur(10px)"},{opacity:1,y:0,scale:1,filter:"blur(0px)",duration:.45,ease:"back.out(1.6)"},${r3(ts[k])});`);
@@ -858,6 +874,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .kpx{position:absolute;background:${P.a};border-radius:3px;box-shadow:0 0 18px ${P.a};opacity:0}
 .nt{position:absolute;display:flex;align-items:center;gap:26px;padding:0 34px;border-radius:40px;background:${L ? "rgba(255,255,255,.94)" : "rgba(30,32,40,.86)"};box-shadow:0 24px 60px rgba(0,0,0,${L ? 0.16 : 0.5}),0 0 0 2px ${L ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.08)"} inset;transform-origin:50% 0;color:${L ? "#16181D" : "#F2F4F8"}}
 .nt>b{flex:0 0 92px;height:92px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:${L ? "#F1F2F6" : "rgba(255,255,255,.1)"};padding:16px}.nt>b svg{width:100%;height:100%}
+.nt.big{border-radius:48px;gap:30px;padding:0 40px}.nt.big>b{flex-basis:120px;height:120px;border-radius:30px}.nt.big p{font-size:36px}.nt.big h4{font-size:56px;white-space:normal;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.nt.big h5{font-size:42px}
 .nt>div{flex:1;min-width:0}.nt p{display:flex;justify-content:space-between;font-size:30px;opacity:.7;margin-bottom:4px}.nt h4{font-size:40px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt h5{font-size:34px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt em{font-style:normal;color:${L ? "#0E9F4E" : "#3DDC84"}}
 .giant{position:absolute;left:0;width:${W}px;text-align:center;font-size:260px;line-height:1;color:var(--a);letter-spacing:-0.03em;white-space:nowrap}
 .wrong{position:absolute;left:0;width:${W}px;text-align:center;font-size:60px;color:var(--dim)}.wrong span{position:relative;display:inline-block}

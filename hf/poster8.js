@@ -347,7 +347,10 @@ ${top ? `<div id="top">${top}</div>` : ""}${counter}
 <script>
 document.fonts.ready.then(() => {
   const main = document.getElementById('main');
-  const ok = () => main.scrollHeight <= main.clientHeight + 1 && [...document.querySelectorAll('.fit')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  // every line of a fitted text must sit inside the side margins too: a centred word that cannot wrap spills out on
+  // both sides, and scrollWidth does not see the left side (BN-4 Dec 17)
+  const inside = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); return [...rg.getClientRects()].every((b) => b.width === 0 || (b.left >= ${M} - 2 && b.right <= ${W - M} + 2)); };
+  const ok = () => main.scrollHeight <= main.clientHeight + 1 && [...document.querySelectorAll('.fit')].every((e) => e.scrollWidth <= e.clientWidth + 1 && inside(e));
   for (const el of document.querySelectorAll('.fit')) {
     let lo = +el.dataset.min, hi = +el.dataset.max;
     el.style.fontSize = lo + 'px';

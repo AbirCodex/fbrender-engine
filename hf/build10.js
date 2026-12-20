@@ -730,7 +730,7 @@ function route(sc) {
   if (sc.type === "punch") return (s, X, S, D) => SC.hook({ ...s, text: (s.words || []).join(" ") || s.text }, X, S, D);
   if (sc.type === "progress") return (s, X, S, D) => SC.compare({ left: { label: s.left, text: `${s.value}%`, icon: s.left }, right: { label: s.right, text: `${100 - s.value}%`, icon: s.right } }, X, S, D);
   if (["repo", "mock", "chat"].includes(sc.type)) return SC.chat;
-  if (["rank", "tiles", "list"].includes(sc.type)) return (s, X, S, D) => SC.points({ items: s.items || [s.name || s.text] }, X, S, D);
+  if (["rank", "tiles", "list"].includes(sc.type)) return (s, X, S, D) => SC.points({ title: s.title, items: s.items || [s.name || s.text] }, X, S, D);
   return (s, X, S, D) => SC.logo({ icon: s.icon || s.text || s.title, label: s.text || s.title }, X, S, D);
 }
 

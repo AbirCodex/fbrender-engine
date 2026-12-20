@@ -285,10 +285,10 @@ SC.orbit = (sc, X, S, D) => {
 
 // 2-4 points, each an icon and a few words, arriving with the voice; the current one is lit
 SC.points = (sc, X, S, D) => {
-  const id = X.id, items = (sc.items || []).slice(0, 4).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
-  const rowH = Math.min(200, (STAGE.bot - STAGE.top - 40) / n), y0 = STAGE.cy - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(150, rowH - 30);
-  let html = "";
-  const ts = syncBeats(X, S, D, items, 0.2, 0.5), tl = [], sfx = [];
+  const id = X.id, items = listItems(sc, 4), n = items.length || 1, hasT = !!plain(sc.title || "");
+  const room = STAGE.bot - STAGE.top - 40 - (hasT ? 130 : 0), rowH = Math.min(200, room / n), y0 = STAGE.cy + (hasT ? 65 : 0) - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(150, rowH - 30);
+  let html = titleOf(X, sc, id);
+  const ts = lastBy(syncBeats(X, S, D, items, 0.2, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
     const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 66, 46);
     html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
@@ -352,11 +352,18 @@ SC.chart = (sc, X, S, D) => {
 SC.bars = SC.chart;
 
 // process: icon nodes on a line, a token travels from step to step, finished steps get a tick
+// v24 (Dec 20 video checks: "steps scene is missing its title", "step 3 missing"): the scene's title shows on top,
+// a number the writer put before an item ("1.", "১.") is dropped because the scene numbers the items itself, and the
+// last item lands at least 1.2 s before the scene ends
+const unnum = (t) => String(t || "").replace(/^\s*[0-9০-৯]+\s*[.)।:-]\s*/, "");
+const listItems = (sc, max) => (sc.items || []).slice(0, max).map((it) => (typeof it === "string" ? { text: it } : it)).map((it) => ({ ...it, text: unnum(it.text) }));
+const titleOf = (X, sc, id) => (plain(sc.title || "") ? label(X, sc.title, CX, STAGE.top - 40, W - 2 * SIDE, `${id}h`, 64, 2) : "");
+const lastBy = (ts, S, D) => { const n = ts.length; for (let k = n - 1; k >= 0; k--) ts[k] = Math.min(ts[k], S + D - 1.2 - (n - 1 - k) * 0.45, k < n - 1 ? ts[k + 1] - 0.35 : Infinity); for (let k = 0; k < n; k++) ts[k] = Math.max(ts[k], S + 0.15 + k * 0.3); return ts; };
 SC.flow = (sc, X, S, D) => {
-  const id = X.id, items = (sc.items || []).slice(0, 5).map((it) => (typeof it === "string" ? { text: it } : it)), n = items.length || 1;
-  const top = STAGE.top + 60, bot = STAGE.bot - 60, step = n > 1 ? (bot - top) / (n - 1) : 0, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
-  let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
-  const ts = syncBeats(X, S, D, items, 0.25, 0.5), tl = [], sfx = [];
+  const id = X.id, items = listItems(sc, 5), n = items.length || 1, hasT = !!plain(sc.title || "");
+  const top = STAGE.top + (hasT ? 170 : 60), bot = STAGE.bot - 60, step = n > 1 ? (bot - top) / (n - 1) : 0, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
+  let html = titleOf(X, sc, id) + `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
+  const ts = lastBy(syncBeats(X, S, D, items, 0.25, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
     const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 68, 46);
     html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;

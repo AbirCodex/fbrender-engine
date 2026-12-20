@@ -33,6 +33,17 @@ function findChrome() {
 //   strip   the page from up to 1500 css px above the words down to 650 below, at 3x, so the reel can scroll it
 //   detail  the band around the words again at 6x, so the zoomed lines stay sharp at 2-3x camera zoom
 //   lines   one box per visual line of the exact words, so the camera and highlighter can follow line by line
+// v24 (Dec 20: Meta help pages came out in Malay/Indonesian, because the server's location picks the language):
+// every page is asked for in English, and Meta and Google help pages get their English address
+async function inEnglish(pg, url) {
+  await pg.setExtraHTTPHeaders({ "Accept-Language": "en-US,en;q=0.9" });
+  try {
+    const u = new URL(url);
+    if (/(^|\.)facebook\.com$/.test(u.hostname) && !u.searchParams.has("locale")) u.searchParams.set("locale", "en_US");
+    if (/(^|\.)google\.com$/.test(u.hostname) && /^support\./.test(u.hostname) && !u.searchParams.has("hl")) u.searchParams.set("hl", "en");
+    return u.toString();
+  } catch (e) { return url; }
+}
 // opened at phone width (390 px): pages lay out for phones there
 async function pageShot(browser, url, find, { dark = false, width = 390, view = 820 } = {}) {
   if (!/^https:\/\//.test(url) || BLOCKED.test(url)) return null;
@@ -41,7 +52,7 @@ async function pageShot(browser, url, find, { dark = false, width = 390, view = 
     await pg.setUserAgent(UA);
     await pg.setViewport({ width, height: view, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
-    await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await pg.goto(await inEnglish(pg, url), { waitUntil: "domcontentloaded", timeout: 45000 });
     await new Promise((r) => setTimeout(r, 2500));
     // v13: wait for web fonts and lazy images in view, so text is never caught in a fallback font or half loaded
     await pg.evaluate(() => Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 4000))])).catch(() => {});
@@ -134,7 +145,7 @@ async function desktopShot(browser, url, find, { dark = false } = {}) {
     await pg.setUserAgent(UA_DESK);
     await pg.setViewport({ width: VW, height: VH, deviceScaleFactor: 3 });
     await pg.emulateMediaFeatures([{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
-    await pg.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await pg.goto(await inEnglish(pg, url), { waitUntil: "domcontentloaded", timeout: 45000 });
     await new Promise((r) => setTimeout(r, 2500));
     await pg.evaluate(() => Promise.race([document.fonts ? document.fonts.ready : null, new Promise((r) => setTimeout(r, 4000))])).catch(() => {});
     await pg.addStyleTag({ content: "[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[aria-modal=true],[role=dialog],[id*=onetrust i],[class*=onetrust i],#CybotCookiebotDialog,[id*=intercom i],[class*=intercom i],[id*=drift-widget i],#hubspot-messages-iframe-container,.crisp-client,[class*=newsletter-popup i],[class*=modal-backdrop i]{display:none!important}*{caret-color:transparent!important}" });

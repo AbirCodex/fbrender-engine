@@ -1,0 +1,58 @@
+{
+  "bn_prompt_T02": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "1.2|aurora|glow",
+    "skip": null,
+    "bytes": 1756233
+  },
+  "bn_versus_T32": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "0.1|grid|pill",
+    "skip": null,
+    "bytes": 2465085
+  },
+  "en_versus_T32": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "1.1|aurora|serif",
+    "skip": null,
+    "bytes": 1590308
+  },
+  "en_long_T30": {
+    "status": 200,
+    "renderer": "old",
+    "style": null,
+    "skip": "title over 7 words / 40 characters",
+    "bytes": 1964604
+  },
+  "en_number_T01": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "1.2|dots|pill",
+    "skip": null,
+    "bytes": 1296569
+  },
+  "en_repo_T40": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "1.0|aurora|glow",
+    "skip": null,
+    "bytes": 1389923
+  },
+  "en_repo_long_T40": {
+    "status": 200,
+    "renderer": "old",
+    "style": null,
+    "skip": "title over 7 words / 40 characters",
+    "bytes": 525974
+  },
+  "bn_repo_T40": {
+    "status": 200,
+    "renderer": "poster8",
+    "style": "0.0|aurora|marker",
+    "skip": null,
+    "bytes": 2234723
+  }
+}

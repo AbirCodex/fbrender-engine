@@ -1,0 +1,63 @@
+[news_bn-HCvR0T] build scenes ...
+[news_bn-HCvR0T] build scenes took 0.0 s
+[news_bn-HCvR0T] video render ...
+[news_bn-HCvR0T] video render took 58.2 s
+[news_bn-HCvR0T] sound mix ...
+[news_bn-HCvR0T] sound mix took 0.7 s
+[news_bn-HCvR0T] reel ready in 58.9 s
+news_bn ok {"total":12.36,"style":"1.0.0.0.1.2.0","variant":"midnight/anek/grid/card/color"}
+[myth_en-XhaREV] page screenshots ...
+[myth_en-XhaREV] page screenshots took 7.1 s
+[myth_en-XhaREV] build scenes ...
+[myth_en-XhaREV] build scenes took 0.0 s
+[myth_en-XhaREV] video render ...
+[myth_en-XhaREV] video render took 62.3 s
+[myth_en-XhaREV] sound mix ...
+[myth_en-XhaREV] sound mix took 0.8 s
+[myth_en-XhaREV] reel ready in 70.2 s
+myth_en ok {"total":14.86,"style":"5.2.1.2.1.2.3","variant":"sunset/poppins/dots/outline/color"}
+[github_en-SvwnqU] build scenes ...
+[github_en-SvwnqU] build scenes took 0.0 s
+[github_en-SvwnqU] video render ...
+[github_en-SvwnqU] video render took 94.7 s
+[github_en-SvwnqU] sound mix ...
+[github_en-SvwnqU] sound mix took 0.7 s
+[github_en-SvwnqU] reel ready in 95.4 s
+github_en ok {"total":13.36,"style":"3.1.4.0.2.2.1","variant":"graphite/sora/mesh/card/underline"}
+[howto_bn-XluKV2] page screenshots ...
+[howto_bn-XluKV2] page screenshots took 5.0 s
+[howto_bn-XluKV2] build scenes ...
+[howto_bn-XluKV2] build scenes took 0.0 s
+[howto_bn-XluKV2] video render ...
+[howto_bn-XluKV2] video render took 62.0 s
+[howto_bn-XluKV2] sound mix ...
+[howto_bn-XluKV2] sound mix took 0.8 s
+[howto_bn-XluKV2] reel ready in 67.9 s
+howto_bn ok {"total":15.36,"style":"6.0.2.1.0.0.2","variant":"mint/anek/glow/glass/pill"}
+[mistake_bn-z75Ya5] page screenshots ...
+[mistake_bn-z75Ya5] page screenshots took 8.9 s
+[mistake_bn-z75Ya5] build scenes ...
+[mistake_bn-z75Ya5] build scenes took 0.0 s
+[mistake_bn-z75Ya5] video render ...
+[mistake_bn-z75Ya5] video render took 64.9 s
+[mistake_bn-z75Ya5] sound mix ...
+[mistake_bn-z75Ya5] sound mix took 0.9 s
+[mistake_bn-z75Ya5] reel ready in 74.7 s
+mistake_bn ok {"total":15.36,"style":"7.2.0.2.0.0.1","variant":"crimson/baloo/grid/outline/pill"}
+render exit 0
+{"name":"BN-1-20261216","status":200,"renderer":"poster8","skip":"","style":"1.1|aurora|pill"}
+{"name":"BN-20261216-0825","status":200,"renderer":"old card","skip":"title over 7 words / 44 characters","style":"0.1.3.1.2"}
+{"name":"BN-20261216-1050","status":200,"renderer":"poster8","skip":"","style":"0.2|grid|glow"}
+{"name":"BN-2-20261216","status":200,"renderer":"poster8","skip":"","style":"0.0|aurora|marker"}
+{"name":"BN-4-20261216","status":200,"renderer":"poster8","skip":"","style":"1.0|dots|glow"}
+{"name":"EN-1-20261216","status":422,"renderer":"old card","skip":"title over 7 words / 40 characters","style":"","error":"{\"errors\":[\"template must be one of T01,T02,T03,T05,T11,T14,T20,T21,T30,T31,T32\",\"headline required, max 9 words\"]}"}
+{"name":"EN-20261216-0802","status":200,"renderer":"poster8","skip":"","style":"1.2|grid|marker"}
+{"name":"EN-20261216-0918","status":200,"renderer":"poster8","skip":"","style":"0.0|dots|pill"}
+{"name":"EN-2-20261216","status":200,"renderer":"poster8","skip":"","style":"1.1|aurora|glow"}
+{"name":"BN-6-20261216","status":200,"renderer":"old card","skip":"title over 7 words / 44 characters","style":""}
+{"name":"EN-20261216-1321","status":200,"renderer":"poster8","skip":"","style":"1.2|dots|pill"}
+{"name":"EN-5-20261216","status":200,"renderer":"poster8","skip":"","style":"0.0|grid|marker"}
+{"name":"EN-20261216-1714","status":200,"renderer":"old card","skip":"title over 7 words / 40 characters","style":"0.0.4.0.3"}
+{"name":"BN-4-20261217","status":200,"renderer":"poster8","skip":"","style":"1.2|aurora|marker"}
+{"name":"EN-1-20261217","status":200,"renderer":"poster8","skip":"","style":"0.1|aurora|serif"}
+{"name":"BN-1-20261217","status":200,"renderer":"poster8","skip":"","style":"1.1|grid|pill"}

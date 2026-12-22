@@ -797,6 +797,13 @@ function build(spec, dir, opts = {}) {
     const S = starts[i], D = secs[i], E = r3(S + D);
     const X = { ...X0, id: `s${i}`, i, words: (spec.captions || []).filter((w) => w.start >= S - 0.05 && w.start < E) };
     const v = route(sc)(sc, X, S, D);
+    // v27: a post type's own picture can open the reel (myth, counter, terminal, versus...); as the opener it gets the
+    // hook's motion (accent wash ~0.6/1.5/2.3 s, a push-in kick at ~1.1 s and ~2.0 s), so the first 3 s never stand still
+    if (i === 0 && !["hook", "kinetic", "hero", "notify", "punch"].includes(sc.type)) {
+      v.html = `<div class="kfl" id="s0fl"></div><div id="s0op" style="position:absolute;inset:0;transform-origin:50% 42%">${v.html}</div>`;
+      [0.6, 1.5, 2.3].filter((a) => a < D - 0.3).forEach((a) => v.tl.push(`tl.to("#s0fl",{keyframes:[{opacity:.55,duration:.14,ease:"power2.out"},{opacity:0,duration:.55,ease:"power2.in"}]},${a});`));
+      v.tl.push(`tl.fromTo("#s0op",{scale:1.04},{keyframes:[{scale:1.16,duration:.35,ease:"power3.out"},{scale:1.1,duration:.55,ease:"power2.inOut"},{scale:1.2,duration:.3,ease:"power3.out"},{scale:1.14,duration:${r3(Math.max(0.3, D - 2.3))},ease:"none"}]},1.1);`);
+    }
     html += `<div class="scene" id="s${i}"><div class="cam">${v.html}</div></div>`;
     tl.push(...v.tl.filter(Boolean));
     sfx.push(...(v.sfx || []));

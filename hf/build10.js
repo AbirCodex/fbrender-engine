@@ -537,7 +537,9 @@ SC.proof = (sc, X, S, D) => {
     t += sw;
   });
   // 4 lift: the exact words in a large card; camera eases back so the whole passage shows
-  const tl4 = t + 0.15;
+  // v26 (Dec 22 video check: "support doc text too small to read" in a 3.5 s proof scene that ended before the card):
+  // the large quote card always gets the last 1.8 s of the scene, even if the read-along has not finished
+  const tl4 = Math.min(t + 0.15, S + D - 1.8);
   let quote = plain(String(sc.quote || sh.text || "")).replace(/^./, (c) => c.toUpperCase());
   // audit fix (Dec 15): a long repo description used to overflow the card and show cut words ("remov").
   // Keep whole words only: drop words from the end until the quote fits 3 lines, then end it with an ellipsis.

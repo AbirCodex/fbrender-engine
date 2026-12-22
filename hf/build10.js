@@ -121,8 +121,9 @@ function lightenDark(svg) {
   let out = svg.replace(/(fill|stroke)(=")(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})(")/g, (m, a, b, c, d) => (lumOf(c) < 0.18 ? `${a}${b}currentColor${d}` : m))
     .replace(/(fill|stroke):\s*(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})/g, (m, a, c) => (lumOf(c) < 0.18 ? `${a}:currentColor` : m))
     .replace(/(fill|stroke)(=")(black|#000)(")/gi, "$1$2currentColor$4");
-  // paths with no colour at all are drawn black by default
-  if (!/fill=|fill:/.test(out)) out = out.replace(/<svg/, '<svg fill="currentColor"');
+  // paths with no colour of their own are drawn black by default; a fill on the root reaches only those paths
+  // (v27c, Dec 22 sample: the NVIDIA wordmark has unfilled letters next to its green eye and vanished on a dark tile)
+  if (!/^<svg[^>]*\sfill=/.test(out)) out = out.replace(/<svg/, '<svg fill="currentColor"');
   return out;
 }
 function tile(X, el, size, id, extra = "") {
@@ -272,7 +273,7 @@ SC.orbit = (sc, X, S, D) => {
   items.forEach((it, k) => {
     const ang = -Math.PI / 2 + (k * 2 * Math.PI) / n, x = R + size / 2 + R * Math.cos(ang), y = R + size / 2 + R * Math.sin(ang);
     // v27 (Dec 22 sample: satellites showed icons with no names): each satellite carries its name under it
-    const nm = typeof it === "object" && it.text ? `<b style="position:absolute;top:${size + 10}px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:34px;font-weight:700;color:var(--fg);text-shadow:0 2px 12px rgba(0,0,0,.35)">${esc(num(X.page, plain(it.text)))}</b>` : "";
+    const nm = typeof it === "object" && it.text ? `<b id="${id}m${k}" style="opacity:0;position:absolute;top:${size + 10}px;left:50%;transform:translateX(-50%);width:230px;white-space:normal;text-align:center;line-height:1.1;font-size:${String(plain(it.text)).length > 12 ? 30 : 34}px;font-weight:700;color:var(--fg);text-shadow:0 2px 12px rgba(0,0,0,.35)">${esc(num(X.page, plain(it.text)))}</b>` : "";
     html += `<div class="hold up" style="${at(x, y, size, size)}">${tile(X, it, size, `${id}i${k}`)}${nm}</div>`;
   });
   html += `</div><div class="hold" style="${at(CX, cy, 300, 300)}">${tile(X, sc.center || sc.brand || { icon: "robot" }, 300, `${id}c`)}</div>`;
@@ -283,7 +284,8 @@ SC.orbit = (sc, X, S, D) => {
     `tl.fromTo("#${id}s",{rotation:-14},{rotation:10,duration:${r3(D)},ease:"none"},${r3(S)});`,
     `tl.fromTo("#${id}s .up",{rotation:14},{rotation:-10,duration:${r3(D)},ease:"none"},${r3(S)});`];
   const sfx = [{ name: "pop", at: S + 0.12, vol: 0.32 }];
-  items.forEach((_, k) => { tl.push(enter(X, `#${id}i${k}`, ts[k], 0.4)); sfx.push({ name: "pop", at: ts[k], vol: 0.2 }); });
+  // v27c (Dec 22 sample: names showed before their icon and over the scene before): a name fades in with its icon
+  items.forEach((it, k) => { tl.push(enter(X, `#${id}i${k}`, ts[k], 0.4)); if (typeof it === "object" && it.text) tl.push(`tl.fromTo("#${id}m${k}",{opacity:0},{opacity:1,duration:.3},${r3(ts[k] + 0.15)});`); sfx.push({ name: "pop", at: ts[k], vol: 0.2 }); });
   if (sc.count !== undefined) tl.push(`tl.fromTo("#${id}n",{scale:0},{scale:1,duration:.4,ease:"back.out(2.4)"},${r3(ts[n - 1] + 0.3)});`);
   if (sc.label) tl.push(enter(X, `#${id}l`, ts[n - 1] + 0.4, 0.4));
   return { html, tl, sfx };

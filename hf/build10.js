@@ -361,7 +361,8 @@ const titleOf = (X, sc, id) => (plain(sc.title || "") ? label(X, sc.title, CX, S
 const lastBy = (ts, S, D) => { const n = ts.length; for (let k = n - 1; k >= 0; k--) ts[k] = Math.min(ts[k], S + D - 1.2 - (n - 1 - k) * 0.45, k < n - 1 ? ts[k + 1] - 0.35 : Infinity); for (let k = 0; k < n; k++) ts[k] = Math.max(ts[k], S + 0.15 + k * 0.3); return ts; };
 SC.flow = (sc, X, S, D) => {
   const id = X.id, items = listItems(sc, 5), n = items.length || 1, hasT = !!plain(sc.title || "");
-  const top = STAGE.top + (hasT ? 170 : 60), bot = STAGE.bot - 60, step = n > 1 ? (bot - top) / (n - 1) : 0, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
+  // v26 (Dec 22 sample: 2 steps sat 590 px apart with an empty middle): rows are at most 260 px apart, centred
+  const t0 = STAGE.top + (hasT ? 170 : 60), bot = STAGE.bot - 60, step = n > 1 ? Math.min(260, (bot - t0) / (n - 1)) : 0, top = t0 + (bot - t0 - step * (n - 1)) / 2, nx = SIDE + 75, isz = Math.min(140, step ? step - 40 : 140);
   let html = titleOf(X, sc, id) + `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
   const ts = lastBy(syncBeats(X, S, D, items, 0.25, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {

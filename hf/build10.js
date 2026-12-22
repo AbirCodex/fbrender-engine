@@ -266,7 +266,7 @@ SC.connect = (sc, X, S, D) => {
 
 // a hub with satellites ("7 agents on one account", "one tool, many jobs")
 SC.orbit = (sc, X, S, D) => {
-  const id = X.id, items = (sc.items || []).slice(0, 8), n = items.length || 1, R = 320, cy = STAGE.cy - 40, size = 150;
+  const id = X.id, items = (sc.items || []).slice(0, 8), n = items.length || 1, R = items.some((it) => it && it.text) ? 290 : 320, cy = STAGE.cy - 40, size = 150; // v27: room for names at the frame edge
   let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><circle class="orb" id="${id}o" cx="${CX}" cy="${cy}" r="${R}" pathLength="1"/></svg>`;
   html += `<div class="sat" id="${id}s" style="${at(CX, cy, 2 * R + size, 2 * R + size)}">`;
   items.forEach((it, k) => {
@@ -400,7 +400,7 @@ SC.compare = (sc, X, S, D) => {
   const cw = 450, ch = 600, y = STAGE.cy - 40, xl = CX - cw / 2 - 20, xr = CX + cw / 2 + 20;
   const side = (s, x, cls) => {
     const txt = plain(s.text || (s.points || s.items || []).slice(0, 2).join(" · ")), f = fit(X, txt, cw - 70, 4, 50, 40);
-    return `<div class="side ${cls}" id="${id}${cls}" style="${at(x, y, cw, ch)}"><div class="hold rel" style="width:190px;height:190px">${tile(X, s.brand ? { brand: s.brand } : { icon: s.icon || s.label || txt }, 190, `${id}${cls}t`)}</div><b>${esc(num(X.page, plain(s.label)))}</b><p style="font-size:${f.fs}px">${esc(num(X.page, txt))}</p><i class="stamp">✕</i><i class="okb">✓</i></div>`;
+    return `<div class="side ${cls}" id="${id}${cls}" style="${at(x, y, cw, ch)}"><div class="hold rel" style="width:190px;height:190px">${tile(X, s.brand ? { brand: s.brand } : s.icon || A.idea(plain(s.label || txt), false) ? { icon: s.icon || s.label, text: txt } : { icon: cls === "old" ? "cross-mark" : "check-mark-button" }, 190, `${id}${cls}t`)}</div><b>${esc(num(X.page, plain(s.label)))}</b><p style="font-size:${f.fs}px">${esc(num(X.page, txt))}</p><i class="stamp">✕</i><i class="okb">✓</i></div>`;
   };
   const html = side(L, xl, "old") + side(R, xr, "new") + `<div class="vs" id="${id}vs" style="top:${y - 60}px">VS</div>`;
   const t2 = S + Math.max(1.1, D * 0.45);
@@ -435,10 +435,12 @@ SC.type = SC.chat;
 // myth: the wrong belief gets a red stamp, the right one slides in under it
 SC.myth = (sc, X, S, D) => {
   const id = X.id, wrong = plain(sc.wrong || sc.myth || ""), right = plain(sc.right || sc.truth || sc.text || "");
-  const fw = fit(X, wrong, W - 2 * SIDE - 80, 3, 70, 46), fr = fit(X, right, W - 2 * SIDE - 80, 3, 70, 46);
-  const t2 = S + Math.max(1.0, D * 0.45);
-  const html = `<div class="mcard bad" id="${id}w" style="left:${SIDE}px;top:${STAGE.top + 40}px;width:${W - 2 * SIDE}px"><span style="font-size:${fw.fs}px">${esc(num(X.page, wrong))}</span><i class="stamp">✕</i></div>` +
-    `<div class="mcard good" id="${id}r" style="left:${SIDE}px;top:${STAGE.top + 120 + fw.h + 80}px;width:${W - 2 * SIDE}px"><div class="hold rel" style="width:120px;height:120px">${tile(X, { icon: sc.icon || "check-mark-button" }, 120, `${id}t`)}</div><span style="font-size:${fr.fs}px">${esc(num(X.page, right))}</span></div>`;
+  // v27 (Dec 22 sample: as the opener the two cards sat small at the top over an empty lower half): larger words, and
+  // the pair is centred on the stage
+  const big = S === 0 ? 92 : 70, fw = fit(X, wrong, W - 2 * SIDE - 80, 3, big, 46), fr = fit(X, right, W - 2 * SIDE - 200, 3, big, 46);
+  const t2 = S + Math.max(1.0, D * 0.45), hW = fw.h + 80, hR = Math.max(120, fr.h) + 80, top0 = Math.max(STAGE.top, Math.round(STAGE.cy - (hW + 80 + hR) / 2 - 30));
+  const html = `<div class="mcard bad" id="${id}w" style="left:${SIDE}px;top:${top0}px;width:${W - 2 * SIDE}px"><span style="font-size:${fw.fs}px">${esc(num(X.page, wrong))}</span><i class="stamp">✕</i></div>` +
+    `<div class="mcard good" id="${id}r" style="left:${SIDE}px;top:${top0 + hW + 80}px;width:${W - 2 * SIDE}px"><div class="hold rel" style="width:120px;height:120px">${tile(X, { icon: sc.icon || "check-mark-button" }, 120, `${id}t`)}</div><span style="font-size:${fr.fs}px">${esc(num(X.page, right))}</span></div>`;
   return {
     html,
     tl: [enter(X, `#${id}w`, S + 0.1, 0.45), `tl.fromTo("#${id}w .stamp",{scale:2.6,opacity:0,rotation:-25},{scale:1,opacity:1,rotation:-12,duration:.28,ease:"power4.in"},${r3(S + 0.75)});`,
@@ -496,7 +498,9 @@ SC.proof = (sc, X, S, D) => {
     `tl.fromTo("#${id}h",{xPercent:-140},{xPercent:260,duration:1.1,ease:"power2.inOut"},${r3(S + 0.35)});`];
   const sfx = [{ name: "whoosh", at: S + 0.05, vol: 0.22 }];
   // 1 scroll: page top -> the words
-  const land = B ? clampY(vy - (B.y + B.h / 2), 1) : clampY(-(ih - wh) * 0.5, 1);
+  // v27 (Dec 22 sample: a Meta help page whose line was not found showed an unrelated middle part): with no line found
+  // the window shows the top of the page (its title), never a random middle
+  const land = B ? clampY(vy - (B.y + B.h / 2), 1) : 0;
   // v19 (voice test Dec 15: the first second showed an unrelated part of the page): the window opens just above the
   // words and makes a short scroll down to them, so every frame shows the part of the page the reel is about
   const startY = Math.min(0, land + 300);
@@ -594,7 +598,8 @@ SC.proof = (sc, X, S, D) => {
 // the camera nudges down with the active line. Use only real commands from the tool's own README.
 SC.terminal = (sc, X, S, D) => {
   const id = X.id, cmds = (sc.lines || sc.commands || []).slice(0, 4).map((c) => (typeof c === "string" ? { cmd: c } : c));
-  const fw = 940, wx = (W - fw) / 2, wy = STAGE.top + 10, rowH = 150, wh = 120 + cmds.length * rowH + 40;
+  // v27: the window sits in the middle of the stage (as an opener it sat at the top over an empty lower half)
+  const fw = 940, wx = (W - fw) / 2, rowH = 150, wh = 120 + cmds.length * rowH + 40, wy = Math.max(STAGE.top + 10, Math.round(STAGE.cy - wh / 2 - 40));
   let html = `<div class="pglow" id="${id}g" style="${at(CX, wy + wh / 2, fw + 200, wh + 240)}"></div><div class="term" id="${id}w" style="left:${wx}px;top:${wy}px;width:${fw}px;height:${wh}px">
     <div class="tbar"><i></i><i></i><i></i><span>${esc(sc.title || "terminal")}</span></div>`;
   cmds.forEach((c, j) => { html += `<div class="trow" style="top:${100 + j * rowH}px"><div class="tcmd" style="font-size:${Math.max(26, Math.min(50, Math.floor(852 / (0.62 * (String(c.cmd).length + 2)))))}px"><b>$</b> <span class="typed" id="${id}t${j}" data-full="${esc(c.cmd)}"></span><i class="tcur" id="${id}k${j}"></i></div>${c.note ? `<div class="tnote" id="${id}n${j}"># ${esc(num(X.page, plain(c.note)))}</div>` : ""}</div>`; });
@@ -700,7 +705,7 @@ SC.notify = (sc, X, S, D) => {
   // opener the cards are larger and centred, the first is on frame one, it buzzes like a phone and the second card
   // lands by 1 s, so the first second moves and reads at a glance
   const op = S === 0;
-  const cw = op ? 1000 : 920, ch = op ? 230 : 168, gap = 22;
+  const cw = op ? 940 : 920, ch = op ? 230 : 168, gap = 22; // v27: 1000 px cards cut at the frame edge once the pop and camera push scaled them
   const top = op ? Math.round(STAGE.cy - (Math.min(items.length, 3) * (ch + gap)) / 2) : STAGE.top + 60;
   const lit = (t) => esc(num(X.page, plain(t))).replace(/([$৳€£]?[0-9০-৯][0-9০-৯.,]*[%KkMm]?)/g, `<em>$1</em>`);
   const ts = syncBeats(X, S, D, items.map((it) => ({ text: it.title || it.text })), 0.15, 0.8);
@@ -802,9 +807,9 @@ function build(spec, dir, opts = {}) {
     // v27: a post type's own picture can open the reel (myth, counter, terminal, versus...); as the opener it gets the
     // hook's motion (accent wash ~0.6/1.5/2.3 s, a push-in kick at ~1.1 s and ~2.0 s), so the first 3 s never stand still
     if (i === 0 && !["hook", "kinetic", "hero", "notify", "punch"].includes(sc.type)) {
-      v.html = `<div class="kfl" id="s0fl"></div><div id="s0op" style="position:absolute;inset:0;transform-origin:50% 42%">${v.html}</div>`;
+      v.html = `<div class="kfl" id="s0fl"></div><div id="s0op" style="position:absolute;inset:0;transform-origin:50% 45%">${v.html}</div>`;
       [0.6, 1.5, 2.3].filter((a) => a < D - 0.3).forEach((a) => v.tl.push(`tl.to("#s0fl",{keyframes:[{opacity:.55,duration:.14,ease:"power2.out"},{opacity:0,duration:.55,ease:"power2.in"}]},${a});`));
-      v.tl.push(`tl.fromTo("#s0op",{scale:1.04},{keyframes:[{scale:1.16,duration:.35,ease:"power3.out"},{scale:1.1,duration:.55,ease:"power2.inOut"},{scale:1.2,duration:.3,ease:"power3.out"},{scale:1.14,duration:${r3(Math.max(0.3, D - 2.3))},ease:"none"}]},1.1);`);
+      v.tl.push(`tl.fromTo("#s0op",{scale:1},{keyframes:[{scale:1.07,duration:.35,ease:"power3.out"},{scale:1.03,duration:.55,ease:"power2.inOut"},{scale:1.09,duration:.3,ease:"power3.out"},{scale:1.06,duration:${r3(Math.max(0.3, D - 2.3))},ease:"none"}]},1.1);`);
     }
     html += `<div class="scene" id="s${i}"><div class="cam">${v.html}</div></div>`;
     tl.push(...v.tl.filter(Boolean));

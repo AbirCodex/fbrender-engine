@@ -753,7 +753,7 @@ function captions(X, words, windows) {
     const gid = `cg${gi}`;
     const a = r3(Math.max(0, g[0].start - 0.05));
     const b = r3(groups[gi + 1] ? Math.min(groups[gi + 1][0].start - 0.03, g[g.length - 1].end + 0.6) : g[g.length - 1].end + 0.5);
-    html += `<div class="cg" id="${gid}">${g.map((w, j) => `<span class="cw" id="${gid}w${j}">${esc(num(X.page, plain(w.text)))}</span>`).join("")}</div>`;
+    html += `<div class="cg" id="${gid}">${g.map((w, j) => `<span class="cw" id="${gid}w${j}">${esc(num(X.page, plain(j === g.length - 1 ? w.text.replace(/[,;:،]+$/, "") : w.text)))}</span>`).join("")}</div>`;
     tl.push(`tl.fromTo("#${gid}",{opacity:0,y:18,scale:.96},{opacity:1,y:0,scale:1,duration:.14,ease:"power2.out"},${a});`, `tl.to("#${gid}",{opacity:0,duration:.08},${r3(Math.max(a + 0.15, b - 0.08))});`);
     g.forEach((w, j) => { tl.push(`tl.set("#${gid}w${j}",{className:"cw on"},${r3(Math.max(a, w.start - 0.02))});`, `tl.set("#${gid}w${j}",{className:"cw"},${r3(Math.max(a + 0.05, w.end))});`); });
   });

@@ -271,11 +271,13 @@ SC.orbit = (sc, X, S, D) => {
   html += `<div class="sat" id="${id}s" style="${at(CX, cy, 2 * R + size, 2 * R + size)}">`;
   items.forEach((it, k) => {
     const ang = -Math.PI / 2 + (k * 2 * Math.PI) / n, x = R + size / 2 + R * Math.cos(ang), y = R + size / 2 + R * Math.sin(ang);
-    html += `<div class="hold up" style="${at(x, y, size, size)}">${tile(X, it, size, `${id}i${k}`)}</div>`;
+    // v27 (Dec 22 sample: satellites showed icons with no names): each satellite carries its name under it
+    const nm = typeof it === "object" && it.text ? `<b style="position:absolute;top:${size + 10}px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:34px;font-weight:700;color:var(--fg);text-shadow:0 2px 12px rgba(0,0,0,.35)">${esc(num(X.page, plain(it.text)))}</b>` : "";
+    html += `<div class="hold up" style="${at(x, y, size, size)}">${tile(X, it, size, `${id}i${k}`)}${nm}</div>`;
   });
   html += `</div><div class="hold" style="${at(CX, cy, 300, 300)}">${tile(X, sc.center || sc.brand || { icon: "robot" }, 300, `${id}c`)}</div>`;
   if (sc.count !== undefined) html += `<div class="badge" id="${id}n" style="left:${CX + 80}px;top:${cy - 190}px">${esc(num(X.page, sc.count))}</div>`;
-  if (sc.label) html += label(X, sc.label, CX, cy + R + 110, 900, `${id}l`, 56);
+  if (sc.label) html += label(X, sc.label, CX, cy + R + (items.some((it) => it && it.text) ? 175 : 110), 900, `${id}l`, 56);
   const ts = syncBeats(X, S, D, items, 0.6, 0.6), tl = [enter(X, `#${id}c`, S + 0.1, 0.55), shine(`#${id}c`, S + 0.5),
     `tl.fromTo("#${id}o",{strokeDashoffset:1},{strokeDashoffset:0,duration:${r3(Math.min(1.2, D * 0.4))},ease:"power2.inOut"},${r3(S + 0.3)});`,
     `tl.fromTo("#${id}s",{rotation:-14},{rotation:10,duration:${r3(D)},ease:"none"},${r3(S)});`,

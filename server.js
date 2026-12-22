@@ -206,7 +206,9 @@ function checkJob(b) {
   if (!Array.isArray(s.scenes) || s.scenes.length < 2 || s.scenes.length > 8) e.push("spec.scenes: 2-8 required");
   (s.scenes || []).forEach((sc, i) => { if (!(b.engine === "hf" ? HF_TYPES : SCENE_TYPES).includes(sc.type)) e.push(`scene ${i}: unknown type ${sc.type}`); });
   // v22: a kinetic opener (two key words in the first 3 s) is a hook too
-  if (!["hook", "kinetic", "hero", "notify"].includes(s.scenes?.[0]?.type)) e.push("first scene must be a hook, kinetic, hero or notify opener");
+  // v27 (Dec 22, Abir: "every reel starts the same"): the post type's own picture can open the reel (a struck myth,
+  // a counting number, a chat, a terminal, two sides, brand logos), each of which shows its subject in the first second
+  if (!["hook", "kinetic", "hero", "notify", "myth", "counter", "stat", "chat", "terminal", "versus", "compare", "logos"].includes(s.scenes?.[0]?.type)) e.push("first scene must be an opener: hook, kinetic, hero, notify, myth, counter, stat, chat, terminal, versus, compare or logos");
   if (b.voice_from_job && !/^[0-9a-f-]{36}$/.test(b.voice_from_job)) e.push("voice_from_job must be a job id");
   if ((b.voice_b64 || b.voice_from_job) && (!Array.isArray(s.voiceover) || s.voiceover.length !== (s.scenes || []).length)) e.push("spec.voiceover must have one line per scene when a voice is sent");
   if (b.voice_b64 && b.voice_b64.length > 15e6) e.push("voice too large");

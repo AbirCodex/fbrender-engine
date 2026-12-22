@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [v9-explainer]
-    paths: ['hf/build*.js', 'hf/test/*23*', 'hf/test/*26*', 'hf/test/*17*', 'hf/test/*18*', 'hf/test/*19*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
+    paths: ['hf/build*.js', 'hf/test/*23*', 'hf/test/*26*', 'hf/test/*27*', 'hf/test/*17*', 'hf/test/*18*', 'hf/test/*19*', 'scripts/frame_qa.sh', 'hf/assets.js', 'hf/proofshot.js', 'hf/test/*14*', 'hf/test/*15*', 'hf/test/*12*', 'hf/explainer.js', 'hf/test/*10*', 'reelhf.js', 'audio.js', 'Dockerfile', '.github/workflows/render-samples.yml']
 
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
       - name: Render samples
         run: |
           mkdir -p out
-          timeout 1500 docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples26 2>&1 | tee out/render_log.txt; echo "render exit ${PIPESTATUS[0]}" | tee -a out/render_log.txt
+          timeout 1500 docker run --rm -v "$PWD/out:/out" -v "$PWD/hf/test:/app/hf/test:ro" fbrender:test node hf/test/render_samples10.js /out samples27 2>&1 | tee out/render_log.txt; echo "render exit ${PIPESTATUS[0]}" | tee -a out/render_log.txt
       - name: Image cards through the real /render/card call (v23)
         if: always()
         env:

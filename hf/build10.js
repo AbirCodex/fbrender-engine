@@ -50,7 +50,11 @@ const DIMS = { pal: PALETTES.length, font: 3, bg: BGS.length, tile: TILES.length
 
 // A candidate style is rejected if it shares more than 2 of the 7 dimensions with any recent reel, and the palette,
 // font and background (what a scroller notices first) never repeat the last reels'.
-function pickStyle(seed, avoid = [], force = {}) {
+// v27 (Dec 22, Abir: "every reel looks the same"): each post type has its own colour family, so a news reel, a
+// how-to and a mistake reel look different at first sight; the picker still avoids the last reels' looks within it
+const TYPE_PAL = { news: [1, 4], howto: [4, 6], "howto-fix": [4, 6], mistake: [7, 5], myth: [0, 5], compare: [3, 0], opinion: [7, 2], stat: [3, 1], github: [3, 1], tool: [3, 1], prompt: [0, 2], list: [2, 6], story: [2, 5] };
+function pickStyle(seed, avoid = [], force = {}, postType = "") {
+  const pals = TYPE_PAL[String(postType || "").toLowerCase()];
   const rnd = (s) => { s = (s ^ 0x9e3779b9) >>> 0; s = Math.imul(s ^ (s >>> 16), 0x85ebca6b) >>> 0; s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35) >>> 0; return (s ^ (s >>> 16)) >>> 0; };
   const keys = Object.keys(DIMS);
   const old = avoid.map((fp) => String(fp).split("."));
@@ -58,11 +62,11 @@ function pickStyle(seed, avoid = [], force = {}) {
   for (let k = 0; k < 600; k++) {
     let s = rnd((Number(seed) || 0) * 7919 + k);
     const st = {};
-    for (const d of keys) { s = rnd(s); st[d] = force[d] ?? s % DIMS[d]; }
+    for (const d of keys) { s = rnd(s); st[d] = force[d] ?? (d === "pal" && pals ? pals[s % pals.length] : s % DIMS[d]); }
     const fp = keys.map((d) => st[d]).join(".");
     const worst = Math.max(0, ...old.map((o) => fp.split(".").filter((x, i) => x === o[i]).length));
     // palette differs from the last 3 reels, font and background from the last 2
-    const fresh = old.slice(-3).every((o) => String(st.pal) !== o[0]) && old.slice(-2).every((o) => String(st.font) !== o[1] && String(st.bg) !== o[2]);
+    const fresh = old.slice(pals ? -1 : -3).every((o) => String(st.pal) !== o[0]) && old.slice(-2).every((o) => String(st.font) !== o[1] && String(st.bg) !== o[2]);
     if (worst <= 2 && fresh) return { ...st, fp };
     if (worst < bestScore && fresh) { bestScore = worst; best = { ...st, fp }; }
   }
@@ -291,7 +295,7 @@ SC.points = (sc, X, S, D) => {
   const ts = lastBy(syncBeats(X, S, D, items, 0.2, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
     const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 66, 46);
-    html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
+    html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, itemEl(sc, it, k), isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
     tl.push(enter(X, `#${id}p${k}`, ts[k], 0.45), shine(`#${id}t${k}`, ts[k] + 0.3));
     if (k > 0) tl.push(`tl.to("#${id}p${k - 1}",{opacity:.45,scale:.96,duration:.3},${r3(ts[k])});`);
     sfx.push({ name: "pop", at: ts[k], vol: 0.26 });
@@ -356,6 +360,9 @@ SC.bars = SC.chart;
 // a number the writer put before an item ("1.", "১.") is dropped because the scene numbers the items itself, and the
 // last item lands at least 1.2 s before the scene ends
 const unnum = (t) => String(t || "").replace(/^\s*[0-9০-৯]+\s*[.)।:-]\s*/, "");
+// v27 (Dec 22, Abir: "same bulb on most cards"): an item's picture is its own icon or brand, else an icon its words
+// name, else the scene's brand logo, else its number; the bulb is no longer the default for every row
+const itemEl = (sc, it, k) => it.brand ? { brand: it.brand } : (it.icon && A.idea(it.icon, false)) || A.idea(plain(it.text), false) ? { icon: it.icon, text: plain(it.text) } : sc.brand ? { brand: sc.brand } : { icon: `keycap-${Math.min(9, k + 1)}` };
 const listItems = (sc, max) => (sc.items || []).slice(0, max).map((it) => (typeof it === "string" ? { text: it } : it)).map((it) => ({ ...it, text: unnum(it.text) }));
 const titleOf = (X, sc, id) => (plain(sc.title || "") ? label(X, sc.title, CX, STAGE.top - 40, W - 2 * SIDE, `${id}h`, 64, 2) : "");
 const lastBy = (ts, S, D) => { const n = ts.length; for (let k = n - 1; k >= 0; k--) ts[k] = Math.min(ts[k], S + D - 1.2 - (n - 1 - k) * 0.45, k < n - 1 ? ts[k + 1] - 0.35 : Infinity); for (let k = 0; k < n; k++) ts[k] = Math.max(ts[k], S + 0.15 + k * 0.3); return ts; };
@@ -367,7 +374,7 @@ SC.flow = (sc, X, S, D) => {
   const ts = lastBy(syncBeats(X, S, D, items, 0.25, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
     const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 68, 46);
-    html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, it.brand ? { brand: it.brand } : { icon: it.icon || it.text }, isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
+    html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, itemEl(sc, it, k), isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
     html += `<div class="step" id="${id}s${k}" style="left:${nx + isz / 2 + 40}px;top:${Math.round(y - f.h / 2)}px;width:${W - SIDE - (nx + isz / 2 + 40)}px;font-size:${f.fs}px"><em>${num(X.page, k + 1)}</em> ${esc(num(X.page, plain(it.text)))}</div>`;
     tl.push(enter(X, `#${id}t${k}`, ts[k], 0.45), `tl.fromTo("#${id}s${k}",{opacity:0,x:-40},{opacity:1,x:0,duration:.4,ease:"expo.out"},${r3(ts[k] + 0.08)});`);
     if (k < n - 1) tl.push(`tl.to("#${id}s${k}",{opacity:.5,duration:.25},${r3(ts[k + 1])});`, `tl.fromTo("#${id}c${k}",{scale:0},{scale:1,duration:.3,ease:"back.out(2.5)"},${r3(ts[k + 1])});`);
@@ -733,7 +740,7 @@ function route(sc) {
   if (sc.type === "punch") return (s, X, S, D) => SC.hook({ ...s, text: (s.words || []).join(" ") || s.text }, X, S, D);
   if (sc.type === "progress") return (s, X, S, D) => SC.compare({ left: { label: s.left, text: `${s.value}%`, icon: s.left }, right: { label: s.right, text: `${100 - s.value}%`, icon: s.right } }, X, S, D);
   if (["repo", "mock", "chat"].includes(sc.type)) return SC.chat;
-  if (["rank", "tiles", "list"].includes(sc.type)) return (s, X, S, D) => SC.points({ title: s.title, items: s.items || [s.name || s.text] }, X, S, D);
+  if (["rank", "tiles", "list"].includes(sc.type)) return (s, X, S, D) => SC.points({ title: s.title, brand: s.brand, items: s.items || [s.name || s.text] }, X, S, D);
   return (s, X, S, D) => SC.logo({ icon: s.icon || s.text || s.title, label: s.text || s.title }, X, S, D);
 }
 
@@ -766,7 +773,7 @@ function captions(X, words, windows) {
 // ---------------------------------------------------------------- page
 function build(spec, dir, opts = {}) {
   const page = spec.page === "BN" ? "BN" : "EN";
-  const st = pickStyle(spec.seed, spec.avoid || [], spec.style || {});
+  const st = pickStyle(spec.seed, spec.avoid || [], spec.style || {}, spec.post_type);
   const P = PALETTES[st.pal], F = FONTS[page][st.font % FONTS[page].length];
   const X0 = { page, F, P, tile: TILES[st.tile], entry: ENTRY[st.entry], handle: spec.handle };
   const scenes = spec.scenes || [];

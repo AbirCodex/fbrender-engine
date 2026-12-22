@@ -251,7 +251,7 @@ SC.connect = (sc, X, S, D) => {
   const elA = sc.from || sc.left || {}, elB = sc.to || sc.right || {};
   let html = `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/><path class="ln" id="${id}p" pathLength="1" d="M${xa + size / 2 - 10} ${y} L${xb - size / 2 + 10} ${y}"/></svg>`;
   html += `<div class="hold" style="${at(xa, y, size, size)}">${tile(X, elA, size, `${id}a`)}</div><div class="hold" style="${at(xb, y, size, size)}">${tile(X, elB, size, `${id}b`)}</div>`;
-  html += label(X, elA.text || elA.brand || "", xa, y + size / 2 + 26, 340, `${id}la`, 46, 2) + label(X, elB.text || elB.brand || "", xb, y + size / 2 + 26, 340, `${id}lb`, 46, 2);
+  html += label(X, elA.label || elA.text || elA.brand || "", xa, y + size / 2 + 26, 340, `${id}la`, 46, 2) + label(X, elB.label || elB.text || elB.brand || "", xb, y + size / 2 + 26, 340, `${id}lb`, 46, 2);
   html += `<div class="packet" id="${id}k" style="left:${xa + size / 2 - 22}px;top:${y - 22}px"></div>`;
   if (sc.via) html += `<div class="hold" style="${at(CX, y - 220, 170, 170)}">${tile(X, sc.via, 170, `${id}v`)}</div>`;
   if (sc.label) html += label(X, sc.label, CX, STAGE.bot - 90, 900, `${id}l`, 56);

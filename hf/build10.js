@@ -13,7 +13,8 @@ const W = 1080, H = 1920, CX = 540;
 // v16 (Abir Dec 15: "a little lower, middle or just below the middle"): the main element sits around the frame's
 // centre, where eyes rest in vertical video, inside the 20-70% band clear of the Reels UI; was top 300 / cy 700.
 const STAGE = { top: 420, bot: 1250, cy: 860 };
-const CAP = { top: 1420, h: 150 }; // owner Dec 13: subtitles lower, clear of cards; Reels UI keeps the bottom 280 px (stays above y 1640)
+const CAP = { top: 1305, h: 170, side: 130 }; // v29: the last line always ends above y 1536 (80%); two lines grow upwards
+// was top 1420 / h 150: // owner Dec 13: subtitles lower, clear of cards; Reels UI keeps the bottom 280 px (stays above y 1640)
 const SIDE = 96;
 const NM = path.join(__dirname, "..", "node_modules");
 
@@ -81,15 +82,17 @@ const plain = (s) => String(s ?? "").replace(/[\[\]*]/g, "").trim();
 const r3 = (x) => +Number(x).toFixed(3);
 const J = JSON.stringify;
 
-function fit(X, text, maxW, maxLines, base, min = 46) {
+// v28: maxH keeps bigger type inside its row or card
+function fit(X, text, maxW, maxLines, base, min = 46, maxH = Infinity) {
   const F = X.F, words = plain(text).split(/\s+/).filter(Boolean);
   for (let fs = base; fs >= min; fs -= 2) {
-    let lines = 1, x = 0;
+    let lines = 1, x = 0, wide = false;
     for (const w of words) {
       const ww = [...w].length * fs * F.em, sp = x ? fs * 0.28 : 0;
+      if (ww > maxW) wide = true; // one long word cannot wrap
       if (x + sp + ww > maxW && x > 0) { lines++; x = ww; } else x += sp + ww;
     }
-    if (lines <= maxLines) return { fs, lines, h: lines * fs * F.lh, ok: true };
+    if (!wide && lines <= maxLines && lines * fs * F.lh <= maxH) return { fs, lines, h: lines * fs * F.lh, ok: true };
   }
   return { fs: min, lines: maxLines, h: maxLines * min * F.lh, ok: false };
 }
@@ -183,7 +186,9 @@ SC.hook = (sc, X, S, D) => {
   let html = "";
   const hasNum = sc.value !== undefined && String(sc.value).trim() !== "";
   if (hasNum) {
-    html += `<div class="giant" id="${id}g" style="top:${STAGE.top + 40}px">${esc(num(X.page, (sc.prefix || "") + sc.value + (sc.suffix || "")))}</div>`;
+    // v28: "24 skills" at 260 px ran past both edges; words after the number now shrink it to fit (it also pops to 1.1x)
+    const big = (sc.prefix || "") + sc.value + (sc.suffix || "");
+    html += `<div class="giant" id="${id}g" style="top:${STAGE.top + 40}px;font-size:${fit(X, big.replace(/\s+/g, "\u00a0"), X.page === "BN" ? 1260 : 1030, 1, 260, 90).fs}px">${esc(num(X.page, big))}</div>`;
   } else {
     html += `<div class="halo" id="${id}h" style="${at(CX, STAGE.cy - 120, 620, 620)}"></div><div class="hold" style="${at(CX, STAGE.cy - 120, 440, 440)}">${tile(X, el, 440, `${id}t`)}</div>`;
   }
@@ -294,11 +299,11 @@ SC.orbit = (sc, X, S, D) => {
 // 2-4 points, each an icon and a few words, arriving with the voice; the current one is lit
 SC.points = (sc, X, S, D) => {
   const id = X.id, items = listItems(sc, 4), n = items.length || 1, hasT = !!plain(sc.title || "");
-  const room = STAGE.bot - STAGE.top - 40 - (hasT ? 130 : 0), rowH = Math.min(200, room / n), y0 = STAGE.cy + (hasT ? 65 : 0) - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(150, rowH - 30);
+  const room = STAGE.bot - STAGE.top - 40 - (hasT ? 130 : 0), rowH = Math.min(240, room / n), y0 = STAGE.cy + (hasT ? 65 : 0) - (rowH * n) / 2 + rowH / 2 - 20, isz = Math.min(170, rowH - 30);
   let html = titleOf(X, sc, id);
   const ts = lastBy(syncBeats(X, S, D, items, 0.2, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
-    const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 66, 46);
+    const y = y0 + k * rowH, f = fit(X, it.text, W - 2 * SIDE - isz - 60, 2, 96, 46, rowH - 24);
     html += `<div class="pt" id="${id}p${k}" style="left:${SIDE}px;top:${Math.round(y - rowH / 2 + 10)}px;width:${W - 2 * SIDE}px;height:${Math.round(rowH - 20)}px"><div class="hold rel" style="width:${isz}px;height:${isz}px">${tile(X, itemEl(sc, it, k), isz, `${id}t${k}`)}</div><span style="font-size:${f.fs}px">${esc(num(X.page, plain(it.text)))}</span></div>`;
     tl.push(enter(X, `#${id}p${k}`, ts[k], 0.45), shine(`#${id}t${k}`, ts[k] + 0.3));
     if (k > 0) tl.push(`tl.to("#${id}p${k - 1}",{opacity:.45,scale:.96,duration:.3},${r3(ts[k])});`);
@@ -315,7 +320,7 @@ SC.counter = (sc, X, S, D) => {
   let html = "";
   if (pct) html += `<svg class="plot" viewBox="0 0 ${W} ${H}"><circle class="trk" cx="${CX}" cy="${cy}" r="300"/><circle class="arc" id="${id}r" cx="${CX}" cy="${cy}" r="300" pathLength="100" transform="rotate(-90 ${CX} ${cy})"/></svg>`;
   html += `<div class="hold" style="${at(CX, cy - (pct ? 120 : 250), 170, 170)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || sc.label || "data" }, 170, `${id}t`)}</div>`;
-  html += `<div class="giant" id="${id}g" style="top:${cy - (pct ? 40 : 110)}px;font-size:${pct ? 170 : 230}px">${esc(num(X.page, sc.prefix || ""))}<b class="odo" id="${id}c" data-to="${esc(String(sc.value))}">${esc(num(X.page, sc.value))}</b>${esc(num(X.page, sc.suffix || ""))}</div>`;
+  html += `<div class="giant" id="${id}g" style="top:${cy - (pct ? 40 : 110)}px;font-size:${fit(X, ((sc.prefix || "") + sc.value + (sc.suffix || "")).replace(/\s+/g, "\u00a0"), pct ? 520 : 960, 1, pct ? 170 : 230, 90).fs}px">${esc(num(X.page, sc.prefix || ""))}<b class="odo" id="${id}c" data-to="${esc(String(sc.value))}">${esc(num(X.page, sc.value))}</b>${esc(num(X.page, sc.suffix || ""))}</div>`;
   html += label(X, sc.label, CX, cy + (pct ? 330 : 200), 880, `${id}l`, 58);
   html += `<div class="burst" id="${id}x" style="left:${CX}px;top:${cy - (pct ? 40 : 110) + 110}px">${Array.from({ length: 10 }, () => "<i></i>").join("")}</div>`;
   const tl = [enter(X, `#${id}t`, S + 0.1, 0.45), `tl.fromTo("#${id}g",{opacity:0,scale:.8},{opacity:1,scale:1,duration:.5,ease:"expo.out"},${r3(S + 0.2)});`,
@@ -366,7 +371,7 @@ SC.bars = SC.chart;
 const unnum = (t) => String(t || "").replace(/^\s*[0-9০-৯]+\s*[.)।:-]\s*/, "");
 // v27 (Dec 22, Abir: "same bulb on most cards"): an item's picture is its own icon or brand, else an icon its words
 // name, else the scene's brand logo, else its number; the bulb is no longer the default for every row
-const itemEl = (sc, it, k) => it.brand ? { brand: it.brand } : (it.icon && A.idea(it.icon, false)) || A.idea(plain(it.text), false) ? { icon: it.icon, text: plain(it.text) } : sc.brand ? { brand: sc.brand } : { icon: `keycap-${Math.min(9, k + 1)}` };
+const itemEl = (sc, it, k) => it.brand ? { brand: it.brand } : !it.icon && A.brandText(plain(it.text)) ? { brand: plain(it.text) } : (it.icon && A.idea(it.icon, false)) || A.idea(plain(it.text), false) ? { icon: it.icon, text: plain(it.text) } : sc.brand ? { brand: sc.brand } : { icon: `keycap-${Math.min(9, k + 1)}` };
 const listItems = (sc, max) => (sc.items || []).slice(0, max).map((it) => (typeof it === "string" ? { text: it } : it)).map((it) => ({ ...it, text: unnum(it.text) }));
 const titleOf = (X, sc, id) => (plain(sc.title || "") ? label(X, sc.title, CX, STAGE.top - 40, W - 2 * SIDE, `${id}h`, 64, 2) : "");
 const lastBy = (ts, S, D) => { const n = ts.length; for (let k = n - 1; k >= 0; k--) ts[k] = Math.min(ts[k], S + D - 1.2 - (n - 1 - k) * 0.45, k < n - 1 ? ts[k + 1] - 0.35 : Infinity); for (let k = 0; k < n; k++) ts[k] = Math.max(ts[k], S + 0.15 + k * 0.3); return ts; };
@@ -377,7 +382,7 @@ SC.flow = (sc, X, S, D) => {
   let html = titleOf(X, sc, id) + `<svg class="plot" viewBox="0 0 ${W} ${H}"><path class="dash" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/><path class="ln" id="${id}p" pathLength="1" d="M${nx} ${top} L${nx} ${top + step * (n - 1)}"/></svg>`;
   const ts = lastBy(syncBeats(X, S, D, items, 0.25, 0.5), S, D), tl = hasT ? [enter(X, `#${id}h`, S + 0.05, 0.4)] : [], sfx = [];
   items.forEach((it, k) => {
-    const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40), 2, 68, 46);
+    const y = n > 1 ? top + step * k : STAGE.cy, f = fit(X, it.text, W - SIDE - (nx + isz / 2 + 40) - 110, 2, 96, 46, step ? step - 24 : 400);
     html += `<div class="hold" style="${at(nx, y, isz, isz)}">${tile(X, itemEl(sc, it, k), isz, `${id}t${k}`)}<b class="tick" id="${id}c${k}">✓</b></div>`;
     html += `<div class="step" id="${id}s${k}" style="left:${nx + isz / 2 + 40}px;top:${Math.round(y - f.h / 2)}px;width:${W - SIDE - (nx + isz / 2 + 40)}px;font-size:${f.fs}px"><em>${num(X.page, k + 1)}</em> ${esc(num(X.page, plain(it.text)))}</div>`;
     tl.push(enter(X, `#${id}t${k}`, ts[k], 0.45), `tl.fromTo("#${id}s${k}",{opacity:0,x:-40},{opacity:1,x:0,duration:.4,ease:"expo.out"},${r3(ts[k] + 0.08)});`);
@@ -401,7 +406,7 @@ SC.compare = (sc, X, S, D) => {
   const L = sc.left || sc.them || sc.before || {}, R = sc.right || sc.us || sc.after || {};
   const cw = 450, ch = 600, y = STAGE.cy - 40, xl = CX - cw / 2 - 20, xr = CX + cw / 2 + 20;
   const side = (s, x, cls) => {
-    const txt = plain(s.text || (s.points || s.items || []).slice(0, 2).join(" · ")), f = fit(X, txt, cw - 70, 4, 50, 40);
+    const txt = plain(s.text || (s.points || s.items || []).slice(0, 2).join(" · ")), f = fit(X, txt, cw - 70, 4, 64, 40, 230);
     return `<div class="side ${cls}" id="${id}${cls}" style="${at(x, y, cw, ch)}"><div class="hold rel" style="width:190px;height:190px">${tile(X, s.brand ? { brand: s.brand } : s.icon || A.idea(plain(s.label || txt), false) ? { icon: s.icon || s.label, text: txt } : { icon: cls === "old" ? "cross-mark" : "check-mark-button" }, 190, `${id}${cls}t`)}</div><b>${esc(num(X.page, plain(s.label)))}</b><p style="font-size:${f.fs}px">${esc(num(X.page, txt))}</p><i class="stamp">✕</i><i class="okb">✓</i></div>`;
   };
   const html = side(L, xl, "old") + side(R, xr, "new") + `<div class="vs" id="${id}vs" style="top:${y - 60}px">VS</div>`;
@@ -452,7 +457,7 @@ SC.myth = (sc, X, S, D) => {
 };
 
 SC.end = (sc, X, S, D) => {
-  const id = X.id, cue = sc.cue || sc.text || "", f = fit(X, cue, W - 2 * SIDE, 3, 92, 56);
+  const id = X.id, cue = sc.cue || sc.text || "", f = fit(X, cue, W - 2 * SIDE, 3, 116, 56, 330);
   const html = `<div class="hold" style="${at(CX, STAGE.top + 200, 300, 300)}">${tile(X, sc.brand ? { brand: sc.brand } : { icon: sc.icon || (/follow|ফলো/i.test(cue) ? "bell" : /save|সেভ/i.test(cue) ? "bookmark" : /comment|কমেন্ট/i.test(cue) ? "speech-balloon" : "outbox-tray") }, 300, `${id}t`)}</div>` +
     `<h2 class="cue" id="${id}q" style="top:${STAGE.top + 400}px;font-size:${f.fs}px">${rich(X, cue)}</h2>` +
     (X.handle ? `<div class="handle" id="${id}h" style="top:${STAGE.top + 420 + f.h + 50}px">${esc(X.handle)}</div>` : "");
@@ -476,7 +481,7 @@ SC.proof = (sc, X, S, D) => {
   // camera moves in only as far as the marked line needs to read on a phone (1.3x to 2.2x, not 2.8x)
   const dk = !!sh.desktop;
   const fw = dk ? 1000 : 960, bar = 66, wx = (W - fw) / 2, k = fw / sh.w, ih = Math.round(sh.h * k);
-  const wh = dk ? ih : 1000, wy = dk ? Math.round(STAGE.cy - (ih + bar) / 2 - 40) : STAGE.top - 110;
+  const wh = dk ? ih : 900, /* v29: 1000 reached y 1376 and hid the caption (top 1305) */ wy = dk ? Math.round(STAGE.cy - (ih + bar) / 2 - 40) : STAGE.top - 110;
   const vx = fw / 2, vy = wh * (dk ? 0.45 : 0.4);
   const K = (q) => ({ x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k });
   const B = sh.box ? K(sh.box) : null, lines = (sh.lines || []).slice(0, 4).map(K);
@@ -657,7 +662,7 @@ SC.kinetic = (sc, X, S, D) => {
     const bfs = two ? Math.min(X.page === "BN" ? 200 : 230, Math.floor(maxW / (Math.max(...big.split(" ").map((w) => [...w].length)) * X.F.em * 1.02))) : fs;
     const bh = Math.round(bfs * (two ? 2.1 : 1.1) * (X.page === "BN" ? 1.12 : 1)), cy = Math.round(H / 2); // the key word sits on the frame centre (50%)
     html += `<div class="kb" id="${id}b${k}">` +
-      (small ? `<div class="ksm" id="${id}s${k}" style="top:${Math.round(cy - bh / 2 - (X.page === "BN" ? 112 : 88))}px">${esc(num(X.page, small))}</div>` : "") +
+      (small ? `<div class="ksm" id="${id}s${k}" style="bottom:${Math.round(H - (cy - bh / 2) + (X.page === "BN" ? 44 : 30))}px">${esc(num(X.page, small))}</div>` : "") +
       `<div class="kbig" id="${id}g${k}" style="top:${Math.round(cy - bh / 2)}px;font-size:${bfs}px">${esc(big)}</div>` +
       (S === 0 && k === 0 ? `<div class="kul" id="${id}u${k}" style="top:${Math.round(cy + bh / 2 - 6)}px;left:${Math.round((W - Math.min(W - 120, len * X.F.em * bfs * 1.02 + 40)) / 2)}px;width:${Math.round(Math.min(W - 120, len * X.F.em * bfs * 1.02 + 40))}px"></div><div class="kgl" id="${id}l${k}" style="top:${Math.round(cy - bh / 2)}px;height:${bh}px"></div>` : "") +
       (sub ? `<div class="ksub" id="${id}p${k}" style="top:${Math.round(cy + bh / 2 + 34)}px"><span>${esc(num(X.page, sub))}</span></div>` : "") +
@@ -765,7 +770,8 @@ function captions(X, words, windows) {
     if (blocked) { if (cur.length) { groups.push(cur); cur = []; } return; }
     cur.push(w);
     const pause = words[k + 1] ? words[k + 1].start - w.end : 1;
-    if (cur.length >= 3 || pause > 0.22 || /[.,!?।:;]$/.test(w.text)) { groups.push(cur); cur = []; }
+    const next = words[k + 1] ? words[k + 1].text.length : 0;
+    if (cur.length >= 3 || cur.reduce((n, x) => n + x.text.length + 1, 0) + next > 26 || pause > 0.22 || /[.,!?।:;]$/.test(w.text)) { groups.push(cur); cur = []; }
   });
   if (cur.length) groups.push(cur);
   groups.forEach((g, gi) => {
@@ -823,7 +829,7 @@ function build(spec, dir, opts = {}) {
     // scenes overlap by 0.15 s so a cut never shows an empty frame
     if (i === 0) tl.push(`gsap.set("#s0",{opacity:1});`);
     else {
-      const from = { stripes: `{opacity:0}`, zoom: `{scale:.8,opacity:0,filter:"blur(14px)"}`, whip: `{x:${d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:300,opacity:0,filter:"blur(12px)"}`, push: `{y:-320,opacity:0}`, flip: `{rotationY:${d * 70},transformPerspective:1400,opacity:0}`, iris: `{clipPath:"circle(0% at 50% 40%)",opacity:1}` }[kind];
+      const from = { stripes: `{opacity:0}`, zoom: `{scale:.8,opacity:0,filter:"blur(14px)"}`, whip: `{x:${d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:300,opacity:0,filter:"blur(12px)"}`, push: `{y:-320,opacity:0}`, flip: `{rotationY:${d * 26},transformPerspective:3000,scale:.94,opacity:0}`, iris: `{clipPath:"circle(0% at 50% 40%)",opacity:1}` }[kind];
       const to = kind === "stripes" ? `{opacity:1,duration:.01}` : kind === "iris" ? `{clipPath:"circle(110% at 50% 40%)",duration:.42,ease:"power3.out"}` : `{x:0,y:0,scale:1,rotationY:0,opacity:1,filter:"blur(0px)",duration:.36,ease:"expo.out"}`;
       if (kind === "stripes") {
         // v16 stripe wipe (Abir's references): accent bars sweep across, the new scene is under them when they leave
@@ -835,8 +841,8 @@ function build(spec, dir, opts = {}) {
       sfx.push({ name: "whoosh", at: Math.max(0, S - 0.2), vol: 0.22 });
     }
     if (i < scenes.length - 1) {
-      const out = { stripes: `{opacity:0}`, zoom: `{scale:1.18,opacity:0,filter:"blur(12px)"}`, whip: `{x:${-d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:-260,opacity:0,filter:"blur(10px)"}`, push: `{y:320,opacity:0}`, flip: `{rotationY:${-d * 70},transformPerspective:1400,opacity:0}`, iris: `{opacity:0}` }[kinds[(i + 1) % kinds.length]];
-      tl.push(`tl.to("#s${i}",{...${out},duration:.22,ease:"power2.in"},${r3(E - 0.12)});`);
+      const out = { stripes: `{opacity:0}`, zoom: `{scale:1.18,opacity:0,filter:"blur(12px)"}`, whip: `{x:${-d * 420},opacity:0,filter:"blur(16px)"}`, rise: `{y:-260,opacity:0,filter:"blur(10px)"}`, push: `{y:320,opacity:0}`, flip: `{rotationY:${-d * 26},transformPerspective:3000,scale:.94,opacity:0}`, iris: `{opacity:0}` }[kinds[(i + 1) % kinds.length]];
+      tl.push(`tl.to("#s${i}",{...${out},duration:.2,ease:"power2.in"},${r3(E - 0.02)});`); // v29: was E - 0.12, which left an empty frame at every cut
     }
   });
   sfx.push({ name: "riser", at: Math.max(0, starts[starts.length - 1] - 0.9), vol: 0.18 });
@@ -905,11 +911,12 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .shine{position:absolute;top:-20%;left:0;width:45%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:rotate(12deg) translateX(-160%)}
 .halo,.ring{position:absolute;border-radius:50%}.halo{background:radial-gradient(closest-side,var(--a),transparent 70%);opacity:.5}.ring{border:6px solid var(--a)}
 .lbl{position:absolute;text-align:center;font-weight:${F.w};line-height:${F.lh};letter-spacing:${F.track};color:var(--fg)}
-.hk,.cue{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;display:flex;flex-wrap:wrap;justify-content:center;text-align:center;line-height:${F.lh};letter-spacing:${F.track};font-weight:${F.w}}
+.hk,.cue{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;text-align:center;text-wrap:balance;line-height:${F.lh};letter-spacing:${F.track};font-weight:${F.w}} /* v29: balanced lines, no word left alone */
 .w{display:inline-block;margin:0 .14em}
 .acc{background:linear-gradient(var(--a),var(--a)) no-repeat 0 0/100% 100%;color:var(--onA);padding:0 .14em;border-radius:.14em}
+.acc+.acc{margin-left:-.16em;border-top-left-radius:0;border-bottom-left-radius:0}.acc:has(+.acc){border-top-right-radius:0;border-bottom-right-radius:0} /* one marked phrase, one block */
 #swp{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(90deg,${P.a} 0 22px,${L ? "#FFFFFF" : "#05070C"} 22px 44px)}
-.kb{position:absolute;inset:0;opacity:0}.ksm{position:absolute;left:0;width:${W}px;text-align:center;font-size:54px;font-weight:600;color:var(--dim);letter-spacing:.02em}
+.kb{position:absolute;inset:0;opacity:0}.ksm{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;text-align:center;font-size:76px;line-height:1.18;font-weight:700;color:var(--dim);letter-spacing:.02em}
 .kbig{position:absolute;left:0;width:${W}px;text-align:center;line-height:1.02;font-weight:${Math.max(800, F.w)};letter-spacing:-0.02em;color:${L ? P.fg : P.a};text-shadow:0 0 ${L ? 0 : 28}px ${P.a},0 0 ${L ? 40 : 90}px color-mix(in srgb,${P.a} ${L ? 35 : 60}%,transparent),0 ${L ? 10 : 0}px ${L ? 30 : 0}px rgba(0,0,0,.12);white-space:normal;transform-origin:50% 55%}
 .ksub{position:absolute;left:0;width:${W}px;text-align:center}.ksub span{display:inline-block;padding:.12em .6em .16em;border-radius:.6em;background:${P.a};color:${P.onA};font-size:62px;font-weight:${F.w};transform:rotate(-2deg);box-shadow:0 0 0 3px color-mix(in srgb,${P.a} 40%,transparent),0 0 46px color-mix(in srgb,${P.a} 55%,transparent)}
 .kul{position:absolute;left:${(W - 520) / 2}px;width:520px;height:14px;border-radius:7px;background:${P.a};box-shadow:0 0 24px ${P.a};transform:scaleX(0);transform-origin:0 100%;z-index:0}.kbig{z-index:1}
@@ -966,9 +973,9 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .tick{position:absolute;right:-14px;bottom:-14px;width:64px;height:64px;border-radius:50%;background:var(--good);color:#fff;font-size:40px;line-height:64px;text-align:center;transform:scale(0)}
 .step{position:absolute;display:flex;align-items:center;gap:.4em;line-height:${F.lh}}.step em{font-style:normal;color:var(--a)}
 .side{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;border-radius:40px;text-align:center;${tileCss.card}}
-.side b{font-size:44px;letter-spacing:.04em;text-transform:uppercase}.side.old b{color:var(--bad)}.side.new b{color:var(--good)}.side p{line-height:1.2;font-weight:600}
+.side b{font-size:50px;letter-spacing:.04em;text-transform:uppercase}.side.old b{color:var(--bad)}.side.new b{color:var(--good)}.side p{line-height:1.2;font-weight:600}
 .stamp,.okb{position:absolute;font-style:normal;transform:scale(0)}.stamp{top:30px;right:30px;width:120px;height:120px;border-radius:50%;border:10px solid var(--bad);color:var(--bad);font-size:80px;line-height:100px;text-align:center}
-.okb{top:-30px;right:-30px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
+.okb{top:-30px;right:-6px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
 .vs{position:absolute;left:${CX - 70}px;width:140px;height:140px;border-radius:50%;background:var(--a);color:var(--onA);font-size:56px;line-height:140px;text-align:center;z-index:2}
 .phone{position:absolute;border-radius:70px;padding:26px;background:${L ? "#111" : "#000"};box-shadow:0 40px 90px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.12) inset;overflow:hidden}
 .phone .pbar{display:flex;align-items:center;gap:18px;height:110px;padding:0 30px;border-radius:44px 44px 0 0;background:#1A1C22;color:#fff;font-size:40px}
@@ -978,7 +985,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .mcard{position:absolute;display:flex;align-items:center;gap:30px;padding:40px 44px;border-radius:36px;line-height:${F.lh};${tileCss.card}}.mcard.bad{color:var(--dim)}.mcard .stamp{top:-30px;right:-20px}
 .handle{position:absolute;left:0;width:${W}px;text-align:center;font-size:48px;color:var(--a)}
 #caps{position:absolute;left:0;top:${CAP.top}px;width:${W}px;height:${CAP.h}px;z-index:30}
-.cg{position:absolute;left:${SIDE}px;width:${W - 2 * SIDE}px;top:0;display:flex;flex-wrap:wrap;justify-content:center;font-size:${page === "BN" ? 62 : 66}px;line-height:${F.lh};opacity:0}
+.cg{position:absolute;left:${CAP.side}px;width:${W - 2 * CAP.side}px;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;font-size:${page === "BN" ? 62 : 66}px;line-height:${F.lh};opacity:0}
 .cw{display:inline-block;color:var(--fg)}
 ${capCss}
 </style>

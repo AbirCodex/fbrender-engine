@@ -14,7 +14,7 @@ const BRAND_ALIAS = {
   meta: ["meta-icon"], facebook: ["facebook"], fb: ["facebook"], metaads: ["meta-icon"], facebookads: ["facebook"],
   instagram: ["instagram-icon"], ig: ["instagram-icon"], whatsapp: ["whatsapp-icon"], messenger: ["messenger"], threads: ["threads-icon", "threads"],
   google: ["google-icon"], googleads: ["google-ads"], youtube: ["youtube-icon"], gmail: ["google-gmail"], ga4: ["google-analytics"],
-  googleanalytics: ["google-analytics"], gemini: ["@si:googlegemini", "@emoji:gemini"], chrome: ["chrome"], googledrive: ["google-drive"],
+  googleanalytics: ["google-analytics"], gemini: ["@si:googlegemini", "@emoji:gemini"], googleaistudio: ["google-icon"], makecom: ["@si:make"], chrome: ["chrome"], googledrive: ["google-drive"],
   openai: ["openai-icon"], chatgpt: ["openai-icon"], gpt: ["openai-icon"], claude: ["claude-icon"], anthropic: ["anthropic-icon"],
   tiktok: ["tiktok-icon"], linkedin: ["linkedin-icon"], x: ["x"], twitter: ["x"], telegram: ["telegram"], reddit: ["reddit-icon"],
   shopify: ["shopify"], stripe: ["stripe"], n8n: ["n8n"], zapier: ["zapier-icon"], make: ["@si:make"], hubspot: ["hubspot"],
@@ -94,6 +94,8 @@ function svgOf(set, name, extra = "") {
 function brand(name) {
   const k = norm(name);
   if (!k) return null;
+  // v29: "কার্ড ছাড়া ৩ ফ্রি AI" lost its Bangla letters here and became the brand "ai", so a stranger's logo opened the reel
+  if (k.length < 4 && /[^\x00-\x7F]/.test(String(name))) return null;
   const tries = [...(BRAND_ALIAS[k] || []), `${k}-icon`, k];
   for (const t of tries) {
     if (t.startsWith("@si:")) { const s = svgOf("si", t.slice(4), ' fill="currentColor"'); if (s) return { svg: s, name, mono: true }; continue; }
@@ -103,6 +105,13 @@ function brand(name) {
   }
   const s = svgOf("si", k, ' fill="currentColor"');
   return s ? { svg: s, name, mono: true } : null;
+}
+
+// v29: a list item that is a product's own name (ElevenLabs, ChatGPT, n8n) gets its logo without a "brand" field; plain
+// words that happen to be company names (Target, Buffer) do not
+function brandText(text) {
+  const s = String(text || "").trim();
+  return s.length <= 24 && (BRAND_ALIAS[norm(s)] || /[a-z][A-Z]|[a-z]\d/.test(s)) && !/[^\x00-\x7F]/.test(s) ? brand(s) : null;
 }
 
 // idea keyword or free text -> emoji svg (always returns something)
@@ -126,4 +135,4 @@ function element(e) {
   return { svg, kind: "idea", name: e.text || e.icon };
 }
 
-module.exports = { brand, idea, ui, element, available: () => Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, !!v])) };
+module.exports = { brand, brandText, idea, ui, element, available: () => Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, !!v])) };

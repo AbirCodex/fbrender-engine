@@ -237,4 +237,4 @@ async function prepare(scenes, { dark = false } = {}) {
   } finally { await b.close(); }
 }
 
-module.exports = { prepare, pageShot, desktopShot };
+module.exports = { prepare, pageShot, desktopShot, findChrome };

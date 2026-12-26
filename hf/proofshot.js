@@ -192,10 +192,14 @@ async function desktopShot(browser, url, find, { dark = false } = {}) {
     // put the words at about 40% of the screen, then read their place again in the screen's own coordinates
     await pg.evaluate((y) => scrollTo(0, Math.max(0, y - innerHeight * 0.4)), hit.docY);
     await new Promise((r) => setTimeout(r, 900));
+    // v29: the page's own fades kept hidden bars and the help panel half visible in the picture
+    await pg.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
     await pg.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "fixed" || p === "sticky") el.style.setProperty("visibility", "hidden", "important"); } });
     // v27 (Dec 22 sample: a blank grey box sat over part of a Google help page): embedded frames, feedback and survey
     // panels that have not drawn yet are hidden; the article text itself is never touched
-    await pg.addStyleTag({ content: "iframe,[class*=feedback i],[class*=survey i],[id*=feedback i],[id*=survey i]{visibility:hidden!important}" });
+    // v29 (Dec 26 sample: the whole page came out white): Google wraps the article itself in "inline-feedback__container",
+    // so a box that holds more than a fifth of the page's words is never hidden
+    await pg.evaluate(() => { const most = document.body.innerText.length * 0.2; for (const el of document.querySelectorAll("iframe,[class*=feedback i],[class*=survey i],[id*=feedback i],[id*=survey i]")) if ((el.innerText || "").length <= most) el.style.setProperty("visibility", "hidden", "important"); });
     hit = await find1(find);
     if (!hit || hit.lines.some((l) => l.y < 0 || l.y + l.h > VH)) return null;
     const buf = await pg.screenshot({ type: "png" });

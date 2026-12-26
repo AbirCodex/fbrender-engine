@@ -278,7 +278,9 @@ SC.orbit = (sc, X, S, D) => {
   items.forEach((it, k) => {
     const ang = -Math.PI / 2 + (k * 2 * Math.PI) / n, x = R + size / 2 + R * Math.cos(ang), y = R + size / 2 + R * Math.sin(ang);
     // v27 (Dec 22 sample: satellites showed icons with no names): each satellite carries its name under it
-    const nm = typeof it === "object" && it.text ? `<b id="${id}m${k}" style="opacity:0;position:absolute;top:${size + 10}px;left:50%;transform:translateX(-50%);width:230px;white-space:normal;text-align:center;line-height:1.1;font-size:${String(plain(it.text)).length > 12 ? 30 : 34}px;font-weight:700;color:var(--fg);text-shadow:0 2px 12px rgba(0,0,0,.35)">${esc(num(X.page, plain(it.text)))}</b>` : "";
+    // v29b: the upper ones carry it above, a long name went behind the centre tile
+    const up = Math.sin(ang) < -0.2;
+    const nm = typeof it === "object" && it.text ? `<b id="${id}m${k}" style="opacity:0;position:absolute;${up ? "bottom" : "top"}:${size + 10}px;left:50%;transform:translateX(-50%);width:230px;white-space:normal;text-align:center;line-height:1.1;font-size:${String(plain(it.text)).length > 12 ? 30 : 34}px;font-weight:700;color:var(--fg);text-shadow:0 2px 12px rgba(0,0,0,.35)">${esc(num(X.page, plain(it.text)))}</b>` : "";
     html += `<div class="hold up" style="${at(x, y, size, size)}">${tile(X, it, size, `${id}i${k}`)}${nm}</div>`;
   });
   html += `</div><div class="hold" style="${at(CX, cy, 300, 300)}">${tile(X, sc.center || sc.brand || { icon: "robot" }, 300, `${id}c`)}</div>`;
@@ -404,18 +406,18 @@ SC.timeline = SC.flow;
 SC.compare = (sc, X, S, D) => {
   const id = X.id;
   const L = sc.left || sc.them || sc.before || {}, R = sc.right || sc.us || sc.after || {};
-  const cw = 450, ch = 600, y = STAGE.cy - 40, xl = CX - cw / 2 - 20, xr = CX + cw / 2 + 20;
+  const cw = 440, ch = 600, y = STAGE.cy - 40, xl = CX - cw / 2 - 10, xr = CX + cw / 2 + 10; // v29b: inside the frame at the opening zoom too
   const side = (s, x, cls) => {
     const txt = plain(s.text || (s.points || s.items || []).slice(0, 2).join(" · ")), f = fit(X, txt, cw - 70, 4, 64, 40, 230);
     return `<div class="side ${cls}" id="${id}${cls}" style="${at(x, y, cw, ch)}"><div class="hold rel" style="width:190px;height:190px">${tile(X, s.brand ? { brand: s.brand } : s.icon || A.idea(plain(s.label || txt), false) ? { icon: s.icon || s.label, text: txt } : { icon: cls === "old" ? "cross-mark" : "check-mark-button" }, 190, `${id}${cls}t`)}</div><b>${esc(num(X.page, plain(s.label)))}</b><p style="font-size:${f.fs}px">${esc(num(X.page, txt))}</p><i class="stamp">✕</i><i class="okb">✓</i></div>`;
   };
-  const html = side(L, xl, "old") + side(R, xr, "new") + `<div class="vs" id="${id}vs" style="top:${y - 60}px">VS</div>`;
+  const html = side(L, xl, "old") + side(R, xr, "new") + `<div class="vs" id="${id}vs" style="top:${y - 220}px">VS</div>`;
   const t2 = S + Math.max(1.1, D * 0.45);
   return {
     html,
     tl: [enter(X, `#${id}old`, S + 0.1, 0.5), `tl.fromTo("#${id}vs",{scale:0},{scale:1,duration:.35,ease:"back.out(2)"},${r3(S + 0.4)});`, enter(X, `#${id}new`, S + 0.55, 0.5),
       `tl.to("#${id}old",{opacity:.5,scale:.94,filter:"grayscale(1)",duration:.35},${r3(t2)});`, `tl.fromTo("#${id}old .stamp",{scale:2.4,opacity:0,rotation:-20},{scale:1,opacity:1,rotation:-12,duration:.3,ease:"power4.in"},${r3(t2)});`,
-      `tl.to("#${id}new",{scale:1.06,duration:.35,ease:"back.out(2)"},${r3(t2 + 0.15)});`, `tl.fromTo("#${id}new .okb",{scale:0},{scale:1,duration:.35,ease:"back.out(2.5)"},${r3(t2 + 0.25)});`],
+      `tl.to("#${id}new",{scale:1.02,duration:.35,ease:"back.out(2)"},${r3(t2 + 0.15)});`, `tl.fromTo("#${id}new .okb",{scale:0},{scale:1,duration:.35,ease:"back.out(2.5)"},${r3(t2 + 0.25)});`],
     sfx: [{ name: "pop", at: S + 0.1, vol: 0.25 }, { name: "pop", at: S + 0.55, vol: 0.25 }, { name: "hit", at: t2, vol: 0.35 }],
   };
 };
@@ -972,10 +974,10 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:var(--bg)}
 .note{position:absolute;padding:20px 28px;border-radius:22px;background:var(--b);color:#fff;font-size:46px;line-height:1.2;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25)}
 .tick{position:absolute;right:-14px;bottom:-14px;width:64px;height:64px;border-radius:50%;background:var(--good);color:#fff;font-size:40px;line-height:64px;text-align:center;transform:scale(0)}
 .step{position:absolute;display:flex;align-items:center;gap:.4em;line-height:${F.lh}}.step em{font-style:normal;color:var(--a)}
-.side{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;border-radius:40px;text-align:center;${tileCss.card}}
-.side b{font-size:50px;letter-spacing:.04em;text-transform:uppercase}.side.old b{color:var(--bad)}.side.new b{color:var(--good)}.side p{line-height:1.2;font-weight:600}
+.side{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px 20px;border-radius:40px;text-align:center;${tileCss.card}}
+.side b{font-size:50px;letter-spacing:.04em;text-transform:uppercase}.side.old b{color:var(--bad)}.side.new b{color:var(--good)}.side p{line-height:1.2;font-weight:600}.side .stamp{right:46px}
 .stamp,.okb{position:absolute;font-style:normal;transform:scale(0)}.stamp{top:30px;right:30px;width:120px;height:120px;border-radius:50%;border:10px solid var(--bad);color:var(--bad);font-size:80px;line-height:100px;text-align:center}
-.okb{top:-30px;right:-6px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
+.okb{top:-30px;right:24px;width:110px;height:110px;border-radius:50%;background:var(--good);color:#fff;font-size:64px;line-height:110px;text-align:center}
 .vs{position:absolute;left:${CX - 70}px;width:140px;height:140px;border-radius:50%;background:var(--a);color:var(--onA);font-size:56px;line-height:140px;text-align:center;z-index:2}
 .phone{position:absolute;border-radius:70px;padding:26px;background:${L ? "#111" : "#000"};box-shadow:0 40px 90px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.12) inset;overflow:hidden}
 .phone .pbar{display:flex;align-items:center;gap:18px;height:110px;padding:0 30px;border-radius:44px 44px 0 0;background:#1A1C22;color:#fff;font-size:40px}

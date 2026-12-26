@@ -133,6 +133,15 @@ async function renderReelHF({ spec, voiceWav, work, out, onStage }) {
   const built = (use10 ? v10.build : useX ? explainer.build : build)({ ...spec, scenes, captions }, proj);
   const { total, variant } = built;
   if (use10 && built.style) RECENT[spec.page] = [...(RECENT[spec.page] || []), built.style].slice(-6);
+  // v29: every reel is measured in Chrome before it is rendered; a text too close to an edge is made smaller.
+  // A failed measurement never stops a reel: it renders as built.
+  let layout = null;
+  if (use10) {
+    stage("layout check");
+    try { layout = await require("./hf/layoutfix").layoutFix(proj, scenes.map((s) => Math.max(1.2, Number(s.sec) || 3)), total); }
+    catch (e) { layout = { error: String(e.message || e).slice(0, 200) }; }
+    console.log(`[${tag}] layout ${JSON.stringify(layout)}`);
+  }
   const silent = path.join(work, "silent.mp4");
   stage("video render");
   await runGroup(HF, ["render", "-o", silent, "-w", HF_WORKERS, "--quiet"], { cwd: proj, env: { ...process.env, DO_NOT_TRACK: "1" }, timeout: HF_TIMEOUT_MS });
@@ -140,7 +149,7 @@ async function renderReelHF({ spec, voiceWav, work, out, onStage }) {
   mix({ video: silent, voice: cleanWav, sfx: built.sfx || sfxPlan(scenes, spec.seed), out, total, voiceDelay: VOICE_DELAY });
   stage(null);
   console.log(`[${tag}] reel ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  return { total, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines, timing: timing.method, timing_score: timing.score }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
+  return { total, layout, scenes: scenes.map((s) => ({ type: s.type, sec: s.sec })), voice: timing && { duration: timing.duration, lines: timing.lines, timing: timing.method, timing_score: timing.score }, transitions: useX ? explainer.TRANSITIONS : TRANSITIONS, template: use10 || useX ? spec.template : undefined, variant, style: built.style };
 }
 
 module.exports = { renderReelHF, timeScenes, sfxPlan, toV10 };

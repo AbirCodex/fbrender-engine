@@ -731,7 +731,7 @@ SC.notify = (sc, X, S, D) => {
     html += `<div class="nt${op ? " big" : ""}" id="${id}n${k}" style="left:${(W - cw) / 2}px;top:${top}px;width:${cw}px;height:${ch}px">${ic}<div><p><strong>${esc(num(X.page, plain(it.app || sc.app || sc.brand || "")))}</strong><span>${esc(plain(it.when || (X.page === "BN" ? "এখন" : "now")))}</span></p><h4>${lit(it.title || "")}</h4>${it.text ? `<h5>${lit(it.text)}</h5>` : ""}</div></div>`;
   });
   items.forEach((it, k) => {
-    tl.push(`tl.fromTo("#${id}n${k}",{opacity:0,y:-150,scale:.92,filter:"blur(10px)"},{opacity:1,y:0,scale:1,filter:"blur(0px)",duration:.45,ease:"back.out(1.6)"},${r3(ts[k])});`);
+    tl.push(`tl.fromTo("#${id}n${k}",${op && k === 0 ? `{opacity:1,y:-40,scale:.92,filter:"blur(0px)"}` : `{opacity:0,y:-150,scale:.92,filter:"blur(10px)"}`},{opacity:1,y:0,scale:1,filter:"blur(0px)",duration:.45,ease:"back.out(1.6)"},${r3(ts[k])});`);
     for (let j = 0; j < k; j++) { const depth = k - j; tl.push(`tl.to("#${id}n${j}",{y:${depth * (ch + gap) - depth * 6},scale:${r3(1 - depth * 0.035)},opacity:${r3(Math.max(0.45, 1 - depth * 0.18))},duration:.4,ease:"expo.out"},${r3(ts[k])});`); }
     sfx.push({ name: "pop", at: ts[k], vol: 0.28 });
   });
@@ -817,6 +817,14 @@ function build(spec, dir, opts = {}) {
     // v27: a post type's own picture can open the reel (myth, counter, terminal, versus...); as the opener it gets the
     // hook's motion (accent wash ~0.6/1.5/2.3 s, a push-in kick at ~1.1 s and ~2.0 s), so the first 3 s never stand still
     if (i === 0 && !["hook", "kinetic", "hero", "notify", "punch"].includes(sc.type)) {
+      // v30 (Dec 26 check: 11 opener types began on an empty frame): what enters in the first 0.35 s is already visible on
+      // frame zero and only moves into place, because frame zero is what a person sees before the reel plays
+      // (a rolling counter stays hidden: it would show a false "00")
+      v.tl = v.tl.map((t) => {
+        const m = /^tl\.fromTo\("([^"]+)",(\{[^{}]*\}),[\s\S]*,([\d.]+)\);?$/.exec(t || "");
+        if (!m || +m[3] > 0.35 || (sc.type === "counter" && m[1] === "#s0g")) return t;
+        return t.replace(m[2], m[2].replace(/\bopacity:0(?=[,}])/, "opacity:1").replace(/\by:90\b/, "y:24").replace(/blur\(\d+px\)/, "blur(0px)").replace(/\bscaleY:0(?=[,}])/, "scaleY:.3"));
+      });
       v.html = `<div class="kfl" id="s0fl"></div><div id="s0op" style="position:absolute;inset:0;transform-origin:50% 45%">${v.html}</div>`;
       [0.6, 1.5, 2.3].filter((a) => a < D - 0.3).forEach((a) => v.tl.push(`tl.to("#s0fl",{keyframes:[{opacity:.55,duration:.14,ease:"power2.out"},{opacity:0,duration:.55,ease:"power2.in"}]},${a});`));
       v.tl.push(`tl.fromTo("#s0op",{scale:1},{keyframes:[{scale:1.07,duration:.35,ease:"power3.out"},{scale:1.03,duration:.55,ease:"power2.inOut"},{scale:1.09,duration:.3,ease:"power3.out"},{scale:1.06,duration:${r3(Math.max(0.3, D - 2.3))},ease:"none"}]},1.1);`);

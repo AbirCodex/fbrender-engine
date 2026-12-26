@@ -1,0 +1,20 @@
+[voiced-aK0dki] voice timing ...
+[voiced-aK0dki] voice timing took 9.6 s
+[voiced-aK0dki] page screenshots ...
+[voiced-aK0dki] page screenshots took 5.5 s
+[voiced-aK0dki] build scenes ...
+[voiced-aK0dki] build scenes took 0.0 s
+[voiced-aK0dki] layout check ...
+[voiced-aK0dki] layout {"fixed":[],"left":[]}
+[voiced-aK0dki] layout check took 0.5 s
+[voiced-aK0dki] video render ...
+render ran past 0.8 min and was stopped
+[SystemMemory] cgroup memory limit detected: 5120 MiB. It governs memory-adaptive render behaviour instead of host RAM.
+[INFO] [Compiler] Fetched 10 font face(s) for "JetBrains Mono" from Google Fonts (cached to /root/.cache/hyperframes/fonts/jetbrains-mono)
+[INFO] [Compiler] Injected deterministic @font-face rules for 1 requested font families
+[hyperframes] browserGpuMode probe → software (WebGL unavailable)
+[Browser:WARN] GSAP target #s4 .acc not found. https://gsap.com
+[Browser:WARN] GSAP target  not found. https://gsap.com
+[Browser:WARN] GSAP target #s5 .acc not found. https://gsap.com
+[Browser:WARN] GSAP target  not found. https://gsap.com
+

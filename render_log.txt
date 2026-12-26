@@ -1,0 +1,78 @@
+[news_bn-zKMPFs] build scenes ...
+[news_bn-zKMPFs] build scenes took 0.0 s
+[news_bn-zKMPFs] layout check ...
+[news_bn-zKMPFs] layout {"fixed":[],"left":[]}
+[news_bn-zKMPFs] layout check took 0.5 s
+[news_bn-zKMPFs] video render ...
+[news_bn-zKMPFs] video render took 59.3 s
+[news_bn-zKMPFs] sound mix ...
+[news_bn-zKMPFs] sound mix took 0.7 s
+[news_bn-zKMPFs] reel ready in 60.5 s
+news_bn ok {"total":12.36,"style":"1.0.0.0.1.2.0","variant":"midnight/anek/grid/card/color"}
+[myth_en-ukNTMd] page screenshots ...
+[myth_en-ukNTMd] page screenshots took 6.8 s
+[myth_en-ukNTMd] build scenes ...
+[myth_en-ukNTMd] build scenes took 0.0 s
+[myth_en-ukNTMd] layout check ...
+[myth_en-ukNTMd] layout {"fixed":[{"text":"100% score means better ads","from":92,"to":57}],"left":["100% score means better ads 45..946"]}
+[myth_en-ukNTMd] layout check took 0.4 s
+[myth_en-ukNTMd] video render ...
+[myth_en-ukNTMd] video render took 62.1 s
+[myth_en-ukNTMd] sound mix ...
+[myth_en-ukNTMd] sound mix took 0.8 s
+[myth_en-ukNTMd] reel ready in 70.2 s
+myth_en ok {"total":14.86,"style":"5.2.1.2.1.2.3","variant":"sunset/poppins/dots/outline/color"}
+[github_en-hkgd7s] build scenes ...
+[github_en-hkgd7s] build scenes took 0.0 s
+[github_en-hkgd7s] layout check ...
+[github_en-hkgd7s] layout {"fixed":[],"left":[]}
+[github_en-hkgd7s] layout check took 0.3 s
+[github_en-hkgd7s] video render ...
+[github_en-hkgd7s] video render took 95.0 s
+[github_en-hkgd7s] sound mix ...
+[github_en-hkgd7s] sound mix took 0.7 s
+[github_en-hkgd7s] reel ready in 96.0 s
+github_en ok {"total":13.36,"style":"3.1.4.0.2.2.1","variant":"graphite/sora/mesh/card/underline"}
+[howto_bn-42VAAK] page screenshots ...
+[howto_bn-42VAAK] page screenshots took 5.3 s
+[howto_bn-42VAAK] build scenes ...
+[howto_bn-42VAAK] build scenes took 0.0 s
+[howto_bn-42VAAK] layout check ...
+[howto_bn-42VAAK] layout {"fixed":[],"left":[]}
+[howto_bn-42VAAK] layout check took 0.4 s
+[howto_bn-42VAAK] video render ...
+[howto_bn-42VAAK] video render took 64.8 s
+[howto_bn-42VAAK] sound mix ...
+[howto_bn-42VAAK] sound mix took 0.8 s
+[howto_bn-42VAAK] reel ready in 71.2 s
+howto_bn ok {"total":15.36,"style":"6.0.2.1.0.0.2","variant":"mint/anek/glow/glass/pill"}
+[mistake_bn-fW31is] page screenshots ...
+[mistake_bn-fW31is] page screenshots took 9.4 s
+[mistake_bn-fW31is] build scenes ...
+[mistake_bn-fW31is] build scenes took 0.0 s
+[mistake_bn-fW31is] layout check ...
+[mistake_bn-fW31is] layout {"fixed":[{"text":"বয়স ও জেন্ডার শুধু সাজেশন","from":52,"to":50}],"left":[]}
+[mistake_bn-fW31is] layout check took 0.4 s
+[mistake_bn-fW31is] video render ...
+[mistake_bn-fW31is] video render took 65.2 s
+[mistake_bn-fW31is] sound mix ...
+[mistake_bn-fW31is] sound mix took 0.9 s
+[mistake_bn-fW31is] reel ready in 75.9 s
+mistake_bn ok {"total":15.36,"style":"7.2.0.2.0.0.1","variant":"crimson/baloo/grid/outline/pill"}
+render exit 0
+{"name":"BN-1-20261216","status":200,"renderer":"poster8","skip":"","style":"1.1|aurora|pill"}
+{"name":"BN-20261216-0825","status":200,"renderer":"old card","skip":"title over 7 words / 44 characters","style":"0.1.3.1.2"}
+{"name":"BN-20261216-1050","status":200,"renderer":"poster8","skip":"","style":"0.2|grid|glow"}
+{"name":"BN-2-20261216","status":200,"renderer":"poster8","skip":"","style":"0.0|aurora|marker"}
+{"name":"BN-4-20261216","status":200,"renderer":"poster8","skip":"","style":"1.0|dots|glow"}
+{"name":"EN-1-20261216","status":422,"renderer":"old card","skip":"title over 7 words / 40 characters","style":"","error":"{\"errors\":[\"template must be one of T01,T02,T03,T05,T11,T14,T20,T21,T30,T31,T32\",\"headline required, max 9 words\"]}"}
+{"name":"EN-20261216-0802","status":200,"renderer":"poster8","skip":"","style":"1.2|grid|marker"}
+{"name":"EN-20261216-0918","status":200,"renderer":"poster8","skip":"","style":"0.0|dots|pill"}
+{"name":"EN-2-20261216","status":200,"renderer":"poster8","skip":"","style":"1.1|aurora|glow"}
+{"name":"BN-6-20261216","status":200,"renderer":"old card","skip":"title over 7 words / 44 characters","style":""}
+{"name":"EN-20261216-1321","status":200,"renderer":"poster8","skip":"","style":"1.2|dots|pill"}
+{"name":"EN-5-20261216","status":200,"renderer":"poster8","skip":"","style":"0.0|grid|marker"}
+{"name":"EN-20261216-1714","status":200,"renderer":"old card","skip":"title over 7 words / 40 characters","style":"0.0.4.0.3"}
+{"name":"BN-4-20261217","status":200,"renderer":"poster8","skip":"","style":"1.2|aurora|marker"}
+{"name":"EN-1-20261217","status":200,"renderer":"poster8","skip":"","style":"0.1|aurora|serif"}
+{"name":"BN-1-20261217","status":200,"renderer":"poster8","skip":"","style":"1.1|grid|pill"}
